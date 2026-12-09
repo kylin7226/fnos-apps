@@ -56,6 +56,7 @@ scripts/apps/<slug>/
 | 端口 | 应用 | 端口 | 应用 |
 |------|------|------|------|
 | 8384 | syncthing | 8880 | vaultwarden |
+| 57701 | certimate | | |
 
 规则：
 

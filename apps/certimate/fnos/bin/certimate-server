@@ -1,0 +1,22 @@
+#!/bin/sh
+# Certimate 启动包装。
+#
+# 两个参数都必须显式传：
+#   --http  绑定 0.0.0.0，否则默认只监听 127.0.0.1，桌面入口点不进来
+#   --dir   PocketBase 数据目录。默认值是「二进制所在目录」，不传的话
+#           数据库会建在 target/ 里，卸载时被一起删掉，用户数据全丢。
+set -e
+
+APP_DIR="${TRIM_APPDEST}"
+DATA_DIR="${1:-${TRIM_PKGVAR}}"
+PORT="${TRIM_SERVICE_PORT:-57701}"
+
+export HOME="${DATA_DIR}"
+export TZ="${TZ:-Asia/Shanghai}"
+
+mkdir -p "${DATA_DIR}/pb_data"
+
+cd "${APP_DIR}"
+exec ./certimate serve \
+    --http="0.0.0.0:${PORT}" \
+    --dir="${DATA_DIR}/pb_data"

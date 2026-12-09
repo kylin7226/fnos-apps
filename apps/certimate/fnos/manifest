@@ -1,0 +1,14 @@
+appname               = certimate
+version               = 0.0.0
+display_name          = Certimate
+platform              = x86
+maintainer            = certimate-go
+maintainer_url        = https://github.com/certimate-go/certimate
+distributor           = kylin7226
+distributor_url       = https://github.com/kylin7226/fnos-apps
+desktop_uidir         = ui
+desktop_applaunchname = certimate.Application
+service_port          = 57701
+desc                  = 开源自托管的 SSL 证书管理工具，可视化编排证书的申请、部署与自动续期，支持 70+ 域名服务商与 160+ 部署目标。
+source                = thirdparty
+checksum              =

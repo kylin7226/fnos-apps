@@ -1,0 +1,9 @@
+#!/bin/bash
+# Certimate 原生模式启动声明
+LOG_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.log"
+PID_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.pid"
+
+SERVICE_COMMAND="${TRIM_APPDEST}/bin/certimate-server ${TRIM_PKGVAR}"
+SVC_CWD="${TRIM_PKGVAR}"
+# 首次启动要跑完数据库迁移（v0.4.x 有十几条），给足时间
+SVC_WAIT_TIMEOUT=60

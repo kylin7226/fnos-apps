@@ -1,0 +1,16 @@
+{
+    "port-config": {
+        "protocol-file": "certimate.sc"
+    },
+    "data-share": {
+        "shares": [
+            {
+                "name": "Certimate",
+                "permission": {
+                    "rw": ["certimate"]
+                }
+            }
+        ]
+    },
+    "systemd-unit": {}
+}

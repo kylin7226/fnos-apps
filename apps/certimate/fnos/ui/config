@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "certimate.Application": {
+            "title": "Certimate",
+            "desc": "SSL 证书管理",
+            "icon": "images/{0}.png",
+            "type": "url",
+            "port": "57701",
+            "protocol": "http",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

@@ -23,6 +23,7 @@
 |------|------|------|------|
 | [Syncthing](apps/syncthing/) | 8384 | 原生 | 点对点文件同步，多设备加密同步 |
 | [Vaultwarden](apps/vaultwarden/) | 8880 | Docker | 轻量级 Bitwarden 兼容密码管理服务端 |
+| [Certimate](apps/certimate/) | 57701 | 原生 | SSL 证书申请、部署与自动续期的可视化编排 |
 
 完整的机器可读清单见 [`apps.json`](apps.json)。
 

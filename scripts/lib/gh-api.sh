@@ -31,6 +31,18 @@ gh_latest_tag() {
             | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
     fi
 
+    # 兜底：走 releases/latest 的 302 跳转拿 tag。
+    # 匿名 API 限额只有 60 次/小时，本地反复构建很容易打满（CI 里有 token 不受影响）。
+    # 这条路径不经过 API，没有限额，也不需要认证。
+    if [ -z "${tag}" ]; then
+        local loc
+        loc="$(curl -sI --max-time 20 "https://github.com/${repo}/releases/latest" 2>/dev/null \
+            | tr -d '\r' | sed -n 's/^[Ll]ocation:[[:space:]]*//p' | head -1)"
+        case "${loc}" in
+            */releases/tag/*) tag="${loc##*/releases/tag/}" ;;
+        esac
+    fi
+
     [ -n "${tag}" ] && [ "${tag}" != "null" ] || return 1
     printf '%s\n' "${tag}"
 }
