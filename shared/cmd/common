@@ -1,0 +1,357 @@
+#!/bin/bash
+# ==============================================================================
+# shared/cmd/common — fnOS 应用生命周期公共库
+#
+# 所有 cmd/ 脚本都 source 本文件。应用只需要在 cmd/service-setup 里声明
+# SERVICE_COMMAND / PID_FILE / LOG_FILE，并按需重写生命周期钩子。
+#
+# 设计约束（都是被 fnOS 的实际行为逼出来的，改动前请先读 docs/fnos-platform.md）：
+#   1. fnOS 启动进程时环境里没有 PATH，必须显式导出
+#   2. TRIM_PKGVAR 异常会导致误删用户数据，必须先做前缀白名单校验
+#   3. `cmd/main start` 返回后 fnOS 立刻查状态，进程秒退会被当成启动成功 → 必须做就绪探测
+#   4. Docker 应用不走 `docker compose` CLI，容器生命周期由平台管理，start/stop 是空操作
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 环境兜底
+# ------------------------------------------------------------------------------
+# 不从继承值派生：bash 内置默认 PATH 末尾带 "."，导出它等于把应用可写的数据目录
+# 放进守护进程的搜索路径。这里用与 fnOS 自身守护进程一致的固定值。
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+APPNAME="${TRIM_APPNAME:-unknown}"
+APPDEST="${TRIM_APPDEST:-}"
+PKGVAR="${TRIM_PKGVAR:-}"
+PKGETC="${TRIM_PKGETC:-}"
+PKGHOME="${TRIM_PKGHOME:-}"
+SERVICE_PORT="${TRIM_SERVICE_PORT:-}"
+
+# ------------------------------------------------------------------------------
+# 数据目录安全校验
+# ------------------------------------------------------------------------------
+# 只允许落在数据盘卷或 fnOS 的 root 应用数据路径下。任何其它值都意味着
+# 环境异常，此时继续执行（尤其是 rm/chown）可能伤到系统目录。
+fnos_guard_datadir() {
+    [ -n "${PKGVAR}" ] || {
+        echo "ERROR: TRIM_PKGVAR 未设置，无法确定数据目录" >&2
+        return 1
+    }
+    case "${PKGVAR}" in
+        /vol*/@appdata/*|/vol*/*|/usr/local/apps/@appdata/*) ;;
+        *)
+            if [ "${FNOS_ALLOW_TEST_PATHS:-0}" = "1" ]; then
+                echo "WARN: 测试模式放行非标准数据路径 ${PKGVAR}" >&2
+            else
+                echo "ERROR: TRIM_PKGVAR=${PKGVAR} 不是合法的应用数据路径，拒绝继续" >&2
+                return 1
+            fi
+            ;;
+    esac
+    mkdir -p "${PKGVAR}" 2>/dev/null || true
+    return 0
+}
+
+# 安装/升级/卸载脚本跑在临时环境里，日志路径可能还没就绪
+LOG_FILE="${PKGVAR}/${APPNAME}.log"
+PID_FILE="${PKGVAR}/${APPNAME}.pid"
+INST_ETC="/var/apps/${APPNAME}/etc"
+INST_VARIABLES="${INST_ETC}/installer-variables"
+
+# ------------------------------------------------------------------------------
+# 日志
+# ------------------------------------------------------------------------------
+fnos_log() {
+    local line
+    line="$(date '+%Y-%m-%d %H:%M:%S')	$*"
+    echo "${line}" >&2
+    [ -n "${LOG_FILE}" ] && echo "${line}" >> "${LOG_FILE}" 2>/dev/null
+    return 0
+}
+
+# 写 TRIM_TEMP_LOGFILE 后退出，fnOS 前端会把内容弹窗给用户
+fnos_fail() {
+    local msg="$1"
+    [ -n "${TRIM_TEMP_LOGFILE:-}" ] && echo "${msg}" > "${TRIM_TEMP_LOGFILE}"
+    echo "ERROR: ${msg}" >&2
+    exit 1
+}
+
+# ------------------------------------------------------------------------------
+# 钩子默认实现（应用在 cmd/service-setup 里覆盖同名函数即可）
+# ------------------------------------------------------------------------------
+service_preinst()     { :; }
+service_postinst()    { :; }
+service_preuninst()   { :; }
+service_postuninst()  { :; }
+service_preupgrade()  { :; }
+service_save()        { :; }
+service_restore()     { :; }
+service_postupgrade() { :; }
+service_prestart()    { :; }
+service_poststop()    { :; }
+service_preconfig()   { :; }
+service_postconfig()  { :; }
+
+# ------------------------------------------------------------------------------
+# 运行模式判定
+# ------------------------------------------------------------------------------
+# Docker 应用的特征：载荷里带 docker/docker-compose.yaml。
+# 容器由 fnOS 平台（config/resource 的 docker-project）创建和启停。
+fnos_is_docker() {
+    [ -f "${APPDEST}/docker/docker-compose.yaml" ]
+}
+
+fnos_container_name() {
+    local compose="${APPDEST}/docker/docker-compose.yaml"
+    [ -f "${compose}" ] || return 1
+    sed -n 's/^[[:space:]]*container_name:[[:space:]]*//p' "${compose}" \
+        | head -1 | tr -d '"'"'"' \r'
+}
+
+# ------------------------------------------------------------------------------
+# 守护进程控制（原生模式）
+# ------------------------------------------------------------------------------
+fnos_daemon_status() {
+    local pid_list pid alive=0
+    pid_list="$(cat "${PID_FILE}" 2>/dev/null)"
+    if [ -z "${pid_list}" ]; then
+        return 1
+    fi
+    for pid in ${pid_list}; do
+        if kill -0 "${pid}" 2>/dev/null; then
+            alive=$((alive + 1))
+        fi
+    done
+    if [ "${alive}" -eq 0 ]; then
+        rm -f "${PID_FILE}" 2>/dev/null
+        return 1
+    fi
+    return 0
+}
+
+fnos_daemon_start() {
+    local timeout="${SVC_WAIT_TIMEOUT:-15}"
+    local cmd pid pid_list=""
+
+    [ -n "${SERVICE_COMMAND:-}" ] || fnos_fail "SERVICE_COMMAND 未定义（检查 cmd/service-setup）"
+
+    : > "${PID_FILE}" 2>/dev/null || true
+    service_prestart
+
+    # 工作目录只切一次；应用必须用 `exec` 启动真正的二进制，
+    # 否则 PID 文件记的是包装脚本，停止时杀不掉孙进程。
+    # 这里的 `( ... exec ... ) &` 是关键：子 shell 内 cd 是内建命令、
+    # exec 会直接把子 shell 替换成服务进程，$! 拿到的就是服务本身的 PID。
+    # 若写成 `eval cmd &`，bash 会多 fork 一层，PID 文件记的是中间 shell，
+    # stop 时只能杀掉它，真服务变成孤儿进程。
+    local use_cwd=0
+    if [ -n "${SVC_CWD:-}" ] && [ -d "${SVC_CWD}" ]; then
+        use_cwd=1
+    fi
+
+    # SERVICE_COMMAND 支持多行，每行一个进程
+    while IFS= read -r cmd; do
+        [ -z "${cmd}" ] && continue
+        fnos_log "启动: ${cmd}"
+        if [ "${use_cwd}" -eq 1 ]; then
+            ( cd "${SVC_CWD}" && exec ${cmd} ) >> "${LOG_FILE}" 2>&1 &
+        else
+            ( exec ${cmd} ) >> "${LOG_FILE}" 2>&1 &
+        fi
+        pid=$!
+        printf '%s\n' "${pid}" >> "${PID_FILE}"
+    done <<EOF
+${SERVICE_COMMAND}
+EOF
+
+    pid_list="$(cat "${PID_FILE}" 2>/dev/null)"
+    [ -n "${pid_list}" ] || fnos_fail "${APPNAME} 未产生任何进程，请检查 ${LOG_FILE}"
+
+    # 就绪探测：fnOS 在 start 返回后立刻查状态。
+    # 全死 → 硬失败；超时但有存活 → 只告警（JVM 类应用启动慢，不能判死）。
+    case "${timeout}" in ''|*[!0-9]*) timeout=15 ;; esac
+    [ "${timeout}" -lt 1 ] && timeout=1
+    sleep 1
+    local elapsed=1 alive pid
+    while [ "${elapsed}" -le "${timeout}" ]; do
+        if fnos_daemon_status; then
+            fnos_log "${APPNAME} 已就绪（${elapsed}s）"
+            return 0
+        fi
+        alive=0
+        for pid in ${pid_list}; do
+            kill -0 "${pid}" 2>/dev/null && alive=$((alive + 1))
+        done
+        if [ "${alive}" -eq 0 ]; then
+            fnos_fail "${APPNAME} 启动即退出，详见 ${LOG_FILE}"
+        fi
+        sleep 1
+        elapsed=$((elapsed + 1))
+    done
+    fnos_log "WARN: ${APPNAME} 在 ${timeout}s 内未确认就绪，按慢启动继续（详见 ${LOG_FILE}）"
+    return 0
+}
+
+fnos_daemon_stop() {
+    local pid timeout="${SVC_WAIT_TIMEOUT:-20}" i
+    if [ -r "${PID_FILE}" ]; then
+        for pid in $(cat "${PID_FILE}"); do
+            [ -z "${pid}" ] && continue
+            kill -TERM "${pid}" 2>/dev/null
+            i=0
+            while kill -0 "${pid}" 2>/dev/null && [ "${i}" -lt "${timeout}" ]; do
+                sleep 1
+                i=$((i + 1))
+            done
+            kill -0 "${pid}" 2>/dev/null && kill -KILL "${pid}" 2>/dev/null
+        done
+        rm -f "${PID_FILE}" 2>/dev/null
+    fi
+    service_poststop
+    return 0
+}
+
+# ------------------------------------------------------------------------------
+# 生命周期入口
+# ------------------------------------------------------------------------------
+fnos_start() {
+    if fnos_is_docker; then
+        fnos_log "Docker 应用，容器生命周期由 fnOS 平台管理，跳过启动"
+        return 0
+    fi
+    if fnos_daemon_status; then
+        fnos_log "${APPNAME} 已在运行"
+        return 0
+    fi
+    fnos_guard_datadir || return 1
+    fnos_daemon_start
+}
+
+fnos_stop() {
+    if fnos_is_docker; then
+        fnos_log "Docker 应用，容器生命周期由 fnOS 平台管理，跳过停止"
+        return 0
+    fi
+    fnos_daemon_stop
+}
+
+fnos_status() {
+    if fnos_is_docker; then
+        local name
+        name="$(fnos_container_name)" || return 3
+        [ -n "${name}" ] || return 3
+        if docker inspect -f '{{.State.Running}}' "${name}" 2>/dev/null | grep -q true; then
+            return 0
+        fi
+        return 3
+    fi
+    fnos_daemon_status && return 0
+    return 3
+}
+
+fnos_logs() {
+    local lines="${1:-100}"
+    if fnos_is_docker; then
+        local name
+        name="$(fnos_container_name)"
+        [ -n "${name}" ] && docker logs --tail "${lines}" "${name}" 2>&1
+        return 0
+    fi
+    if [ -f "${LOG_FILE}" ]; then
+        tail -n "${lines}" "${LOG_FILE}"
+    else
+        echo "日志不存在: ${LOG_FILE}"
+        return 1
+    fi
+}
+
+# 把包内 var/ 的种子文件灌进数据目录；已存在的文件绝不覆盖
+fnos_sync_seed_data() {
+    local src="${APPDEST}/var"
+    [ -d "${src}" ] || return 0
+    [ -n "$(ls -A "${src}" 2>/dev/null)" ] || return 0
+    fnos_log "同步初始数据: ${src} -> ${PKGVAR}"
+    if command -v rsync >/dev/null 2>&1; then
+        rsync -a --ignore-existing "${src}/" "${PKGVAR}/"
+    else
+        cp -an "${src}/." "${PKGVAR}/" 2>/dev/null || true
+    fi
+    rm -rf "${src}"
+}
+
+fnos_fix_ownership() {
+    [ -n "${TRIM_USERNAME:-}" ] && [ -n "${TRIM_GROUPNAME:-}" ] || return 0
+    local d
+    for d in "${PKGVAR}" "${PKGETC}" "${PKGHOME}"; do
+        [ -d "${d}" ] && chown -R "${TRIM_USERNAME}:${TRIM_GROUPNAME}" "${d}" 2>/dev/null || true
+    done
+    return 0
+}
+
+fnos_save_installer_vars() {
+    mkdir -p "${INST_ETC}" 2>/dev/null || true
+    : > "${INST_VARIABLES}" 2>/dev/null || return 0
+    [ -n "${GROUP:-}" ] && echo "GROUP=${GROUP}" >> "${INST_VARIABLES}"
+    [ -n "${SHARE_PATH:-}" ] && echo "SHARE_PATH=${SHARE_PATH}" >> "${INST_VARIABLES}"
+    return 0
+}
+
+fnos_install_init() {
+    fnos_guard_datadir || exit 1
+    service_preinst
+    exit 0
+}
+
+fnos_install_callback() {
+    fnos_guard_datadir || exit 1
+    fnos_save_installer_vars
+    fnos_sync_seed_data
+    service_postinst
+    fnos_log "安装完成，数据目录: ${PKGVAR}"
+    exit 0
+}
+
+fnos_upgrade_init() {
+    fnos_guard_datadir || exit 1
+    fnos_daemon_stop
+    service_preupgrade
+    service_save
+    exit 0
+}
+
+fnos_upgrade_callback() {
+    fnos_guard_datadir || exit 1
+    fnos_fix_ownership
+    service_restore
+    service_postupgrade
+    fnos_log "升级完成: ${TRIM_OLD_APPVER:-?} -> ${TRIM_APPVER:-?}"
+    exit 0
+}
+
+fnos_uninstall_init() {
+    fnos_daemon_stop
+    service_preuninst
+    exit 0
+}
+
+fnos_uninstall_callback() {
+    service_postuninst
+    # 只有用户在卸载向导里明确选择删除，才动数据目录
+    if [ "${wizard_delete_data:-false}" = "true" ]; then
+        fnos_log "用户选择清除数据，正在清理 ${PKGVAR}"
+        for d in "${PKGHOME}" "${PKGVAR}" "${INST_ETC}"; do
+            [ -d "${d}" ] && find "${d}" -mindepth 1 -delete 2>/dev/null || true
+        done
+    fi
+    exit 0
+}
+
+fnos_config_init() {
+    service_preconfig
+    exit 0
+}
+
+fnos_config_callback() {
+    service_postconfig
+    exit 0
+}

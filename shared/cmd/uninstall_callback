@@ -1,0 +1,6 @@
+#!/bin/bash
+# 卸载后：仅在用户明确选择时清除数据（service_postuninst）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_uninstall_callback

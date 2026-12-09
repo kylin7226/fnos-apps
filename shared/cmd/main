@@ -1,0 +1,24 @@
+#!/bin/bash
+# fnOS 服务入口：start / stop / status / log
+#
+# 原生与 Docker 两种模式共用这一个入口：
+#   - 原生：通过 PID 文件管理 SERVICE_COMMAND 启动的进程
+#   - Docker：载荷含 docker/docker-compose.yaml 时自动判定，启停交给 fnOS 平台
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+
+# service-setup 必须后加载，才能覆盖 common 里的钩子默认实现
+if [ -r "${DIR}/service-setup" ]; then
+    . "${DIR}/service-setup"
+fi
+
+case "${1:-}" in
+    start)  fnos_start;  exit $? ;;
+    stop)   fnos_stop;   exit $? ;;
+    status) fnos_status; exit $? ;;
+    log)    fnos_logs "${2:-100}"; exit $? ;;
+    *)
+        echo "用法: $0 {start|stop|status|log [行数]}" >&2
+        exit 1
+        ;;
+esac

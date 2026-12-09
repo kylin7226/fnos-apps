@@ -1,0 +1,27 @@
+[
+    {
+        "stepTitle": "安装说明",
+        "items": [
+            {
+                "type": "tips",
+                "helpText": "Vaultwarden 是轻量级的 Bitwarden 兼容服务端。<br>安装完成后首次访问需要创建管理员账号；如需邀请他人注册，可在下方选择是否开放注册。"
+            },
+            {
+                "type": "radio",
+                "field": "wizard_signups",
+                "label": "是否允许新用户自行注册",
+                "initValue": "true",
+                "options": [
+                    {
+                        "label": "允许（单人使用建议创建完账号后关闭）",
+                        "value": "true"
+                    },
+                    {
+                        "label": "禁止，仅管理员可创建账号",
+                        "value": "false"
+                    }
+                ]
+            }
+        ]
+    }
+]

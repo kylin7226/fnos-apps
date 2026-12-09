@@ -1,0 +1,8 @@
+{
+    "type": "http",
+    "path": "/",
+    "expect_status": [200, 302],
+    "startup_timeout_seconds": 90,
+    "post_install_warmup_seconds": 10,
+    "note": "首次启动需拉取镜像并初始化 SQLite，首次探活超时设得宽一些。"
+}

@@ -1,0 +1,51 @@
+name: 问题反馈
+description: 安装失败、启动异常、功能不正常
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: input
+    id: app
+    attributes:
+      label: 应用
+      description: 出问题的是哪个应用
+      placeholder: syncthing
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本
+      description: 在应用中心或 Release 页面可以看到
+      placeholder: 1.27.10
+    validations:
+      required: true
+  - type: input
+    id: fnos
+    attributes:
+      label: fnOS 版本
+      description: 系统设置 → 关于 里可以看到
+      placeholder: 0.9.x
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 出问题的阶段
+      options:
+        - 安装时
+        - 启动时
+        - 运行中（功能异常）
+        - 升级时
+        - 卸载时
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 现象与日志
+      description: |
+        请贴出应用日志。原生应用在应用数据目录的 `<appname>.log`，
+        Docker 应用可在 SSH 中执行 `docker logs <container_name>`。
+      render: shell
+    validations:
+      required: true

@@ -1,0 +1,6 @@
+#!/bin/bash
+# 安装后：保存向导变量、同步种子数据、初始化配置（service_postinst）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_install_callback

@@ -1,0 +1,16 @@
+{
+    "port-config": {
+        "protocol-file": "syncthing.sc"
+    },
+    "data-share": {
+        "shares": [
+            {
+                "name": "Syncthing",
+                "permission": {
+                    "rw": ["syncthing"]
+                }
+            }
+        ]
+    },
+    "systemd-unit": {}
+}

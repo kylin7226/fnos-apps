@@ -1,0 +1,6 @@
+#!/bin/bash
+# 升级后：修复属主、恢复状态、数据迁移（service_restore / service_postupgrade）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_upgrade_callback

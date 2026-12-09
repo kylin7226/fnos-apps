@@ -1,0 +1,8 @@
+#!/bin/bash
+# Docker 模式：容器的创建与启停由 fnOS 平台接管（config/resource 的 docker-project），
+# 共享框架会自动识别并让 cmd/main 的 start/stop 成为空操作。
+# 这里只做安装期的目录准备。
+
+service_postinst() {
+    mkdir -p "${TRIM_PKGVAR}/data" 2>/dev/null || true
+}

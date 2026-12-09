@@ -1,0 +1,130 @@
+name: Build Apps
+
+# 唯一入口：自动发现 apps/ 下的应用，按变更范围生成构建矩阵。
+# 新增应用只需建目录，不需要改这个文件。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'shared/**'
+      - 'scripts/apps/**'
+      - 'scripts/build-fpk.sh'
+      - 'scripts/lib/**'
+      - 'scripts/ci/**'
+      - '!scripts/ci/generate-catalog.sh'
+      - '!**/*.md'
+  schedule:
+    # 每天 08:00 UTC（北京时间 16:00）检查所有应用的上游版本
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      app:
+        description: '要构建的应用 slug（如 syncthing）'
+        required: true
+        type: string
+      version:
+        description: '指定版本，留空则取上游最新'
+        required: false
+        default: ''
+      revision:
+        description: '修订号（如 r2），同一版本重新打包时使用'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 计算构建矩阵
+        id: detect
+        run: |
+          set -euo pipefail
+          EVENT="${{ github.event_name }}"
+
+          # 只构建同时具备 apps/<slug>/ 与 scripts/apps/<slug>/meta.env 的应用
+          buildable() {
+            local app
+            while IFS= read -r app; do
+              [ -n "$app" ] || continue
+              [ -f "scripts/apps/$app/meta.env" ] || continue
+              echo "$app"
+            done
+          }
+
+          all_apps() {
+            printf '%s\n' apps/*/ | xargs -n1 basename | buildable \
+              | jq -R -s -c 'split("\n") | map(select(. != ""))'
+          }
+
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            APP="${{ inputs.app }}"
+            if [ ! -d "apps/$APP" ]; then
+              echo "::error::应用不存在: apps/$APP"
+              exit 1
+            fi
+            if [ ! -f "scripts/apps/$APP/meta.env" ]; then
+              echo "::error::缺少构建合约 scripts/apps/$APP/meta.env"
+              exit 1
+            fi
+            MATRIX="[\"$APP\"]"
+
+          elif [ "$EVENT" = "schedule" ]; then
+            MATRIX=$(all_apps)
+
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              MATRIX=$(all_apps)
+            else
+              CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)
+              # 框架/打包器变了会影响所有应用，必须全量重建
+              if echo "$CHANGED" | grep -vFx 'scripts/ci/generate-catalog.sh' \
+                   | grep -qE '^(shared/|scripts/build-fpk\.sh|scripts/lib/|scripts/ci/)'; then
+                MATRIX=$(all_apps)
+              else
+                APP_CHANGES=$(echo "$CHANGED" | grep '^apps/' | cut -d/ -f2 || true)
+                CONTRACT_CHANGES=$(echo "$CHANGED" | grep '^scripts/apps/' | cut -d/ -f3 || true)
+                APPS=$(printf '%s\n%s\n' "$APP_CHANGES" "$CONTRACT_CHANGES" \
+                  | sort -u | grep -v '^$' | buildable || true)
+                if [ -z "$APPS" ]; then
+                  MATRIX="[]"
+                else
+                  MATRIX=$(echo "$APPS" | jq -R -s -c 'split("\n") | map(select(. != ""))')
+                fi
+              fi
+            fi
+          fi
+
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "待构建: $MATRIX"
+
+  build:
+    needs: detect
+    if: needs.detect.outputs.matrix != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.detect.outputs.matrix) }}
+    uses: ./.github/workflows/reusable-build-app.yml
+    with:
+      app: ${{ matrix.app }}
+      version: ${{ github.event.inputs.version || '' }}
+      revision: ${{ github.event.inputs.revision || '' }}
+      event_name: ${{ github.event_name }}
+    secrets: inherit

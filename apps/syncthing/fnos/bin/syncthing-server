@@ -1,0 +1,18 @@
+#!/bin/sh
+# Syncthing 启动包装：设置环境后 exec 真正的二进制。
+# exec 是必须的——否则 PID 文件记的是本脚本，停止时杀不掉 syncthing。
+set -e
+
+APP_DIR="${TRIM_APPDEST}"
+DATA_DIR="${1:-${TRIM_PKGVAR}}"
+PORT="${TRIM_SERVICE_PORT:-8384}"
+
+export HOME="${DATA_DIR}"
+export TZ="${TZ:-Asia/Shanghai}"
+
+cd "${APP_DIR}"
+exec ./syncthing serve \
+    --home="${DATA_DIR}" \
+    --gui-address="0.0.0.0:${PORT}" \
+    --no-browser \
+    --no-restart

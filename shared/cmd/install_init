@@ -1,0 +1,6 @@
+#!/bin/bash
+# 安装前：环境预检（service_preinst）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_install_init

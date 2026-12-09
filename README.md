@@ -1,0 +1,127 @@
+# fnos-apps
+
+把第三方自托管应用打包成 fnOS（飞牛 NAS）可以直接安装的 `.fpk`。
+
+纯 Bash，无编译步骤。只下载并重新组织上游官方产物，**不修改任何上游业务逻辑**；所有应用以非 root 用户运行。
+
+```
+上游产物  →  构建合约 build.sh  →  app.tgz  →  build-fpk.sh  →  .fpk  →  GitHub Releases
+```
+
+## 安装
+
+1. 打开 [Releases](../../releases) 页面，下载对应架构的 `.fpk`
+   - `_x86` 用于 Intel / AMD
+   - `_arm` 用于 ARM（如 N100 之外的 ARM 机型）
+2. fnOS 应用中心 → 右上角「手动安装」→ 选择下载的文件
+
+> 安装包未上架官方应用中心，属于第三方包。安装时会提示来源，确认即可。
+
+## 应用列表
+
+| 应用 | 端口 | 模式 | 说明 |
+|------|------|------|------|
+| [Syncthing](apps/syncthing/) | 8384 | 原生 | 点对点文件同步，多设备加密同步 |
+| [Vaultwarden](apps/vaultwarden/) | 8880 | Docker | 轻量级 Bitwarden 兼容密码管理服务端 |
+
+完整的机器可读清单见 [`apps.json`](apps.json)。
+
+## 目录结构
+
+```
+fnos-apps/
+├── apps/<slug>/               应用定义（决定 .fpk 里装什么）
+│   ├── fnos/
+│   │   ├── manifest           应用身份证：名称、版本、端口、校验和
+│   │   ├── cmd/               生命周期脚本（覆盖 shared/cmd 同名文件）
+│   │   ├── bin/               原生模式的启动包装脚本
+│   │   ├── docker/            Docker 模式的 compose 定义
+│   │   ├── config/            privilege（运行用户）+ resource（权限/资源）
+│   │   ├── wizard/            安装向导表单（可选）
+│   │   ├── ui/                桌面入口与图标
+│   │   ├── health.json        探活配置
+│   │   └── <App>.sc           防火墙端口转发规则
+│   └── CHANGELOG.md
+├── scripts/apps/<slug>/       构建合约（决定怎么从上游拿到产物）
+│   ├── meta.env               静态元数据
+│   ├── get-latest-version.sh  解析上游最新版本
+│   ├── build.sh               下载组装，产出 app.tgz
+│   └── release-notes.tpl      发布日志模板
+├── shared/
+│   ├── cmd/                   所有应用共用的生命周期框架
+│   └── wizard/                默认卸载向导
+├── scripts/
+│   ├── build-fpk.sh           通用打包器
+│   ├── build-app.sh           本地一键构建
+│   ├── new-app.sh             新应用脚手架
+│   ├── static-check.sh        L1 静态检查
+│   ├── verify-fpk.sh          L2 产物校验
+│   ├── test-lifecycle.sh      生命周期冒烟测试
+│   ├── lib/                   构建脚本共享库
+│   └── ci/                    版本标签策略、目录生成
+└── .github/workflows/         构建与发布流水线
+```
+
+## 本地构建
+
+```bash
+# 一条命令：解析版本 → 组装 → 打包 → 校验
+./scripts/build-app.sh syncthing
+
+# 指定版本与架构
+./scripts/build-app.sh syncthing 1.27.10 --arch x86
+
+# 产物在 dist/
+```
+
+分步执行（与 CI 完全一致）：
+
+```bash
+VERSION=1.27.10 ARCH=x86 bash scripts/apps/syncthing/build.sh
+bash scripts/build-fpk.sh syncthing app.tgz 1.27.10 x86
+bash scripts/verify-fpk.sh dist/syncthing_1.27.10_x86.fpk
+```
+
+## 新增应用
+
+```bash
+./scripts/new-app.sh navidrome "Navidrome" 4533          # 原生模式
+./scripts/new-app.sh memos "Memos" 5230 docker           # Docker 模式
+```
+
+然后按 [docs/adding-an-app.md](docs/adding-an-app.md) 填写上游地址与构建逻辑。
+CI 会自动发现新应用，**不需要修改任何 workflow**。
+
+## 自动化
+
+| 触发 | 行为 |
+|------|------|
+| push 到 `main` | 只构建变更的应用；`shared/` 或打包器变动则全量重建 |
+| 每天 08:00 UTC | 检查所有应用的上游版本，有新版本才构建 |
+| 手动触发 | 指定应用、版本、修订号（`r2`、`r3`…） |
+
+版本标签形如 `syncthing/v1.27.10`，同一版本重新打包时自动追加 `-r1`、`-r2`。
+
+## 设计原则
+
+- **透明重打包**：只下载并重新组织上游官方产物，不改业务逻辑，构建脚本全部公开
+- **非 root 运行**：每个应用使用独立用户与用户组
+- **双架构**：原生应用同时支持 `x86_64` 与 `aarch64`
+- **可验证**：静态检查 + 产物契约校验 + 生命周期冒烟测试，三道关卡都在 CI 里
+
+## 文档
+
+- [fnOS 平台规范](docs/fnos-platform.md) — manifest 字段、环境变量、生命周期钩子、目录布局
+- [项目规范](docs/conventions.md) — 命名、端口分配、脚本风格、提交约定
+- [新增应用](docs/adding-an-app.md) — 从零到发布
+- [AGENTS.md](AGENTS.md) — 给 AI 助手的项目知识库与硬性约束
+
+## 致谢
+
+打包思路参考了 [conversun/fnos-apps](https://github.com/conversun/fnos-apps)（GPL-3.0）。
+本仓库的生命周期框架与打包器为独立实现，未复制其代码。
+应用图标来自 [Dashboard Icons](https://dashboardicons.com/)（MIT）。
+
+## 许可证
+
+[MIT](LICENSE)

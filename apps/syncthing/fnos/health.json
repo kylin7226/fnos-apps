@@ -1,0 +1,7 @@
+{
+    "type": "http",
+    "path": "/",
+    "expect_status": [200, 302, 401, 403],
+    "startup_timeout_seconds": 45,
+    "note": "首次启动会生成证书与配置，/ 返回 302 跳转 /setup，或 401（已设置密码）。"
+}

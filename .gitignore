@@ -1,0 +1,16 @@
+# 构建产物
+dist/
+app.tgz
+*.fpk
+
+# 临时文件
+*.tmp
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.idea/
+.vscode/
+*.swp

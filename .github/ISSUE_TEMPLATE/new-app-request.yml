@@ -1,0 +1,38 @@
+name: 应用请求
+description: 申请新增一个 fnOS 应用
+title: "[应用请求] "
+labels: ["app-request"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: 应用名称
+      description: 想新增的应用叫什么
+      placeholder: Navidrome
+    validations:
+      required: true
+  - type: input
+    id: upstream
+    attributes:
+      label: 上游地址
+      description: 官方仓库、官网或 Docker 镜像地址
+      placeholder: https://github.com/navidrome/navidrome
+    validations:
+      required: true
+  - type: dropdown
+    id: packaging
+    attributes:
+      label: 期望的打包方式
+      options:
+        - 不确定，由维护者判断
+        - 原生二进制（体积小、启动快）
+        - Docker 容器（依赖复杂、上游有官方镜像）
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 使用场景
+      description: 你打算用它做什么？有没有已经在用同类应用？
+    validations:
+      required: false

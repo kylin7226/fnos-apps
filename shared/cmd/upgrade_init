@@ -1,0 +1,6 @@
+#!/bin/bash
+# 升级前：停止服务、备份状态（service_preupgrade / service_save）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_upgrade_init

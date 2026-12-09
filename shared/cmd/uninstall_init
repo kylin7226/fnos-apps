@@ -1,0 +1,6 @@
+#!/bin/bash
+# 卸载前：停止服务（service_preuninst）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_uninstall_init

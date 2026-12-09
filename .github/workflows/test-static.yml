@@ -1,0 +1,51 @@
+name: Static Checks
+
+# 所有 PR 都会跑。不构建、不下载，几秒内返回，用来挡住
+# manifest 错填、图标缺失、端口不一致、脚本语法错误这类低级问题。
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/**'
+      - 'shared/**'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 静态检查全部应用
+        run: bash scripts/static-check.sh
+
+  lifecycle-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 生命周期框架冒烟测试
+        run: bash scripts/test-lifecycle.sh
+
+  script-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 所有 shell 脚本语法检查
+        run: |
+          set -euo pipefail
+          FAIL=0
+          while IFS= read -r f; do
+            if ! bash -n "$f"; then
+              echo "::error file=$f::bash 语法错误"
+              FAIL=1
+            fi
+          done < <(find scripts shared apps -type f \( -name '*.sh' -o -path '*/cmd/*' -o -path '*/bin/*' \) 2>/dev/null)
+          exit $FAIL

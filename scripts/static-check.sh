@@ -1,0 +1,225 @@
+#!/bin/bash
+# ==============================================================================
+# static-check.sh — L1 静态检查
+#
+# 不构建、不安装，纯静态校验应用目录是否符合 fnOS 契约与项目规范。
+# 目的是在浪费几分钟构建之前，先把 manifest 错填、图标缺失、端口不一致、
+# 未替换的 TODO、bash 语法错误这类问题挡住。
+#
+# 用法:
+#   ./scripts/static-check.sh <slug>   检查单个应用
+#   ./scripts/static-check.sh          检查 apps/ 下全部应用
+#
+# 退出码: 0 全部通过；1 有失败项
+# ==============================================================================
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+cd "${REPO_ROOT}"
+
+RED=$'\033[0;31m'; GREEN=$'\033[0;32m'; YELLOW=$'\033[1;33m'; DIM=$'\033[2m'; NC=$'\033[0m'
+
+FAILED=0
+WARNED=0
+CURRENT=""
+
+ok()   { echo "  ${GREEN}✓${NC} $*"; }
+bad()  { echo "  ${RED}✗${NC} $*"; FAILED=$((FAILED + 1)); }
+warn() { echo "  ${YELLOW}!${NC} $*"; WARNED=$((WARNED + 1)); }
+
+manifest_get() {
+    sed -n "s/^$2[[:space:]]*=[[:space:]]*//p" "$1" | head -1 | sed 's/[[:space:]]*$//'
+}
+
+json_valid() {
+    if command -v jq >/dev/null 2>&1; then
+        jq -e . "$1" >/dev/null 2>&1
+    else
+        python3 -m json.tool "$1" >/dev/null 2>&1
+    fi
+}
+
+# 从 PNG 的 IHDR 读出宽高（大端序）
+png_size() {
+    local f="$1"
+    [ "$(head -c8 "$f" | od -An -tx1 | tr -d ' \n')" = "89504e470d0a1a0a" ] || { echo "0x0"; return; }
+    local wh w h
+    wh="$(od -An -tu1 -j16 -N8 "$f" | tr -s ' ')"
+    set -- ${wh}
+    w=$(( $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 ))
+    h=$(( $5 * 16777216 + $6 * 65536 + $7 * 256 + $8 ))
+    echo "${w}x${h}"
+}
+
+check_app() {
+    local slug="$1"
+    local app="apps/${slug}"
+    local fnos="${app}/fnos"
+    local manifest="${fnos}/manifest"
+
+    echo ""
+    echo "${DIM}── ${slug} ──${NC}"
+
+    [ -d "${fnos}" ] || { bad "缺少 apps/${slug}/fnos 目录"; return; }
+    [ -f "${manifest}" ] || { bad "缺少 manifest"; return; }
+
+    # --- manifest 必填字段 ---
+    local key val
+    for key in appname version display_name service_port source desc; do
+        val="$(manifest_get "${manifest}" "${key}")"
+        [ -n "${val}" ] || bad "manifest 缺少字段: ${key}"
+    done
+
+    local appname version port platform
+    appname="$(manifest_get "${manifest}" appname)"
+    version="$(manifest_get "${manifest}" version)"
+    port="$(manifest_get "${manifest}" service_port)"
+    platform="$(manifest_get "${manifest}" platform)"
+
+    [ "${appname}" = "${slug}" ] || bad "manifest.appname (${appname}) 与目录名 (${slug}) 不一致"
+    echo "${version}" | grep -qE '^[0-9]+(\.[0-9]+)*([-+][0-9A-Za-z.-]+)?$' \
+        || bad "version 格式非法: ${version}（应形如 1.2.3）"
+    echo "${port}" | grep -qE '^[0-9]+$' || bad "service_port 必须是数字: ${port}"
+    case "${platform}" in
+        x86|arm|all) ;;
+        "") bad "manifest 缺少 platform" ;;
+        *) bad "platform 只能是 x86 / arm / all，当前: ${platform}" ;;
+    esac
+
+    local desc
+    desc="$(manifest_get "${manifest}" desc)"
+    echo "${desc}" | grep -qi "TODO" && bad "manifest.desc 仍是 TODO 占位内容"
+
+    # --- 图标 ---
+    local size
+    if [ -f "${fnos}/ICON.PNG" ]; then
+        size="$(png_size "${fnos}/ICON.PNG")"
+        [ "${size}" = "64x64" ] || bad "ICON.PNG 尺寸应为 64x64，实际 ${size}"
+    else
+        bad "缺少 ICON.PNG (64x64)"
+    fi
+    if [ -f "${fnos}/ICON_256.PNG" ]; then
+        size="$(png_size "${fnos}/ICON_256.PNG")"
+        [ "${size}" = "256x256" ] || bad "ICON_256.PNG 尺寸应为 256x256，实际 ${size}"
+    else
+        bad "缺少 ICON_256.PNG (256x256)"
+    fi
+    [ -f "${fnos}/ui/images/64.png" ] || bad "缺少 ui/images/64.png（桌面入口图标）"
+
+    # --- JSON 配置 ---
+    for j in "config/privilege" "config/resource" "ui/config" "health.json"; do
+        [ -f "${fnos}/${j}" ] || { bad "缺少 ${j}"; continue; }
+        json_valid "${fnos}/${j}" || bad "${j} 不是合法 JSON"
+    done
+
+    # --- 桌面入口 ---
+    local launch
+    launch="$(manifest_get "${manifest}" desktop_applaunchname)"
+    if [ -n "${launch}" ] && [ -f "${fnos}/ui/config" ]; then
+        grep -q "\"${launch}\"" "${fnos}/ui/config" \
+            || bad "ui/config 中找不到 desktop_applaunchname 声明的入口: ${launch}"
+    fi
+
+    # --- 防火墙规则与端口一致性 ---
+    local sc
+    sc="$(ls "${fnos}"/*.sc 2>/dev/null | head -1)"
+    if [ -n "${sc}" ]; then
+        local scport
+        scport="$(sed -n 's/^src\.ports="\([0-9]*\).*/\1/p' "${sc}" | head -1)"
+        if [ -n "${scport}" ] && [ "${scport}" != "${port}" ]; then
+            bad "$(basename "${sc}") 的端口 (${scport}) 与 manifest.service_port (${port}) 不一致"
+        fi
+    else
+        warn "没有 *.sc 防火墙规则文件"
+    fi
+
+    # --- 生命周期脚本语法 ---
+    local f
+    for f in "${fnos}"/cmd/*; do
+        [ -f "${f}" ] || continue
+        bash -n "${f}" 2>/dev/null || bad "bash 语法错误: $(basename "${f}")"
+        if grep -qE 'pkill[[:space:]]+(-[0-9A-Za-z]+[[:space:]]+)*-f' "${f}"; then
+            bad "$(basename "${f}") 使用了 pkill -f，会误杀同参数进程，请改用 pkill -x"
+        fi
+    done
+    [ -n "$(ls -A "${fnos}/cmd" 2>/dev/null)" ] || warn "cmd/ 为空（将完全使用共享框架，通常需要 service-setup）"
+
+    # --- 模式相关 ---
+    if [ -d "${fnos}/docker" ]; then
+        local compose="${fnos}/docker/docker-compose.yaml"
+        if [ -f "${compose}" ]; then
+            grep -q 'container_name' "${compose}" || bad "compose 缺少 container_name（共享框架靠它查容器状态）"
+            grep -q '${VERSION}' "${compose}" || bad "compose 的 image 未使用 \${VERSION} 占位符"
+            grep -q '${TRIM_SERVICE_PORT}' "${compose}" || bad "compose 端口未使用 \${TRIM_SERVICE_PORT}"
+            grep -q 'env_file' <(grep -v '^[[:space:]]*#' "${compose}") \
+                && bad "compose 不能使用 env_file（fnOS 直接调 Docker API，会忽略它）"
+            grep -q 'CHANGE_ME' <(grep -v '^[[:space:]]*#' "${compose}") \
+                && bad "compose 仍有 CHANGE_ME 占位符"
+            grep -q 'container_name' "${fnos}/config/resource" 2>/dev/null || true
+            grep -q 'docker-project' "${fnos}/config/resource" \
+                || bad "Docker 应用必须在 config/resource 中声明 docker-project"
+        else
+            bad "docker/ 目录存在但缺少 docker-compose.yaml"
+        fi
+        [ -f "${fnos}/cmd/main" ] && warn "Docker 应用无需覆盖 cmd/main（共享框架已自动识别）"
+    else
+        [ -f "${fnos}/cmd/service-setup" ] || bad "原生应用必须提供 cmd/service-setup"
+        grep -q 'SERVICE_COMMAND' "${fnos}/cmd/service-setup" 2>/dev/null \
+            || bad "cmd/service-setup 未设置 SERVICE_COMMAND"
+        [ -f "${fnos}/bin/${slug}-server" ] || warn "缺少 bin/${slug}-server 启动包装脚本"
+        [ -f "${fnos}/bin/${slug}-server" ] && grep -qE '\bexec\b' "${fnos}/bin/${slug}-server" \
+            || warn "bin/${slug}-server 建议用 exec 启动二进制，否则 PID 会记成包装脚本"
+    fi
+
+    # --- 构建合约 ---
+    local contract="scripts/apps/${slug}"
+    if [ ! -d "${contract}" ]; then
+        bad "缺少构建合约目录 scripts/apps/${slug}（CI 不会构建此应用）"
+    else
+        for f in meta.env build.sh get-latest-version.sh release-notes.tpl; do
+            [ -f "${contract}/${f}" ] || bad "构建合约缺少 ${f}"
+        done
+        [ -f "${contract}/build.sh" ] && [ ! -x "${contract}/build.sh" ] && warn "build.sh 没有执行权限"
+        if [ -f "${contract}/meta.env" ]; then
+            grep -q '^FILE_PREFIX=' "${contract}/meta.env" || bad "meta.env 缺少 FILE_PREFIX"
+            grep -q '^RELEASE_TITLE=' "${contract}/meta.env" || bad "meta.env 缺少 RELEASE_TITLE"
+        fi
+        if [ -f "${contract}/build.sh" ]; then
+            bash -n "${contract}/build.sh" 2>/dev/null || bad "scripts/apps/${slug}/build.sh 语法错误"
+            grep -q 'TODO' "${contract}/build.sh" && bad "build.sh 仍是脚手架 TODO，未实现真实构建"
+        fi
+        if [ -f "${contract}/get-latest-version.sh" ]; then
+            bash -n "${contract}/get-latest-version.sh" 2>/dev/null || bad "get-latest-version.sh 语法错误"
+            grep -q 'owner/repo' "${contract}/get-latest-version.sh" && bad "get-latest-version.sh 未填写上游仓库"
+        fi
+    fi
+
+    [ -f "${app}/CHANGELOG.md" ] || warn "缺少 CHANGELOG.md"
+}
+
+# ------------------------------------------------------------------------------
+if [ $# -gt 0 ]; then
+    TARGETS=("$@")
+else
+    TARGETS=()
+    for d in apps/*/; do
+        [ -d "$d" ] && TARGETS+=("$(basename "$d")")
+    done
+fi
+
+[ ${#TARGETS[@]} -gt 0 ] || { echo "apps/ 下没有应用"; exit 0; }
+
+for slug in "${TARGETS[@]}"; do
+    check_app "${slug}"
+done
+
+echo ""
+echo "────────────────────────────────────────"
+if [ "${FAILED}" -eq 0 ]; then
+    echo "${GREEN}通过${NC}（${#TARGETS[@]} 个应用，${WARNED} 条警告）"
+    exit 0
+else
+    echo "${RED}失败 ${FAILED} 项${NC}，警告 ${WARNED} 条"
+    exit 1
+fi

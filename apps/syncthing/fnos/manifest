@@ -1,0 +1,14 @@
+appname               = syncthing
+version               = 0.0.0
+display_name          = Syncthing
+platform              = x86
+maintainer            = kylin7226
+maintainer_url        = https://github.com/kylin7226
+distributor           = kylin7226
+distributor_url       = https://github.com/kylin7226/fnos-apps
+desktop_uidir         = ui
+desktop_applaunchname = syncthing.Application
+service_port          = 8384
+desc                  = 开源的点对点文件同步工具，多设备间加密同步，无需中心服务器。
+source                = thirdparty
+checksum              =

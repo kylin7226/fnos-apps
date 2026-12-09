@@ -1,0 +1,6 @@
+#!/bin/bash
+# 配置变更前（service_preconfig）
+DIR="$(cd "$(dirname "$0")" && pwd)"
+. "${DIR}/common"
+[ -r "${DIR}/service-setup" ] && . "${DIR}/service-setup"
+fnos_config_init

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Syncthing 原生模式启动声明
+LOG_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.log"
+PID_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.pid"
+
+SERVICE_COMMAND="${TRIM_APPDEST}/bin/syncthing-server ${TRIM_PKGVAR}"
+SVC_CWD="${TRIM_PKGVAR}"
+SVC_WAIT_TIMEOUT=30
+
+# Syncthing 会在收到 TERM 后优雅退出，但极端情况下会残留子进程。
+# 用 -x 精确匹配进程名：-f 会匹配到任何命令行里含 "syncthing" 的进程（包括
+# 应用中心自己），历史上因此误杀过无关服务。
+service_poststop() {
+    pkill -x syncthing 2>/dev/null || true
+}
+
+service_preuninst() {
+    pkill -x syncthing 2>/dev/null || true
+    sleep 1
+    pkill -9 -x syncthing 2>/dev/null || true
+}
