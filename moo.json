@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-10T03:49:13Z"
+    "updated_at": "2026-12-10T11:26:30Z"
   },
   "apps": {
     "certimate": {
@@ -25,7 +25,29 @@
       "categories": [
         "开发工具"
       ],
-      "install_type": "package"
+      "install_type": "package",
+      "releases": {
+        "0.4.39": {
+          "updated_at": "2026-12-10T11:26:18Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Certimate 0.4.39](https://github.com/certimate-go/certimate/releases/tag/v0.4.39)\n- 默认端口: 57701（上游默认 8090，本包已改为 57701）\n\n- 首次发布\n- 以非 root 用户运行，数据库与证书数据位于应用数据卷\n- 端口使用 57701，避开上游默认的 8090\n\n**下载**:\n- [certimate_0.4.39_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/certimate/v0.4.39/certimate_0.4.39_x86.fpk)\n- [certimate_0.4.39_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/certimate/v0.4.39/certimate_0.4.39_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/certimate/v0.4.39/certimate_0.4.39_arm.fpk",
+              "size": 32739155,
+              "size_mb": 31.22,
+              "sha256": "21509e597b7f73c9c8734c5a527e7a174a31830bb2d7d0afbfdc9998d86c91e0"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/certimate/v0.4.39/certimate_0.4.39_x86.fpk",
+              "size": 36291169,
+              "size_mb": 34.61,
+              "sha256": "9824926208488f309cd66f52b10573a73b2dc09aa95df7dc0af130ecbd59ed5f"
+            }
+          }
+        }
+      },
+      "updated_at": "2026-12-10T11:26:18Z",
+      "first_release_at": "2026-12-10T11:26:18Z"
     },
     "syncthing": {
       "display_name": "Syncthing",
