@@ -29,12 +29,21 @@ shift || true
 
 VERSION=""
 ARCH=""
+# 不认识的选项直接报错。以前会被当成版本号，一路走到下载阶段才失败，
+# 报出来的是「下载失败」，看不出是参数写错了。
 while [ $# -gt 0 ]; do
     case "$1" in
-        --arch) ARCH="${2:-}"; shift 2 ;;
-        *)      [ -z "${VERSION}" ] && VERSION="$1"; shift ;;
+        --arch)    [ -n "${2:-}" ] || die "--arch 需要参数（x86 或 arm）"; ARCH="$2"; shift 2 ;;
+        --arch=*)  ARCH="${1#--arch=}"; shift ;;
+        --*)       die "未知参数: $1（用法: $0 <slug> [版本] [--arch x86|arm]）" ;;
+        *)         [ -z "${VERSION}" ] || die "多余的参数: $1（用法: $0 <slug> [版本] [--arch x86|arm]）"
+                   VERSION="$1"; shift ;;
     esac
 done
+case "${ARCH}" in
+    ""|x86|arm) ;;
+    *) die "架构只能是 x86 或 arm，当前: ${ARCH}" ;;
+esac
 
 CONTRACT="${REPO_ROOT}/scripts/apps/${SLUG}"
 [ -d "${CONTRACT}" ] || die "找不到构建合约: scripts/apps/${SLUG}"

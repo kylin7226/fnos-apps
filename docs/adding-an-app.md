@@ -193,6 +193,8 @@ pack_app_tgz "${WORK}" "${REPO_ROOT}/app.tgz"
 - 二进制文件用 `-size +1M` 过滤，防止半截解压产出空包
 - 所有下载都在 `mktemp -d` 里进行，`trap` 清理
 - `app.tgz` 输出到仓库根目录（`${REPO_ROOT}/app.tgz`），CI 依赖这个约定
+- 解包上游归档时不要加 `tar -P` / `--absolute-names`，默认行为会拒绝绝对路径和 `..`
+- 进 `app.tgz` 的只能是普通文件和目录：不要有符号链接、`.env`、私钥、`*.pem`、`*.key`。L2 会在解压前后各查一遍并直接判失败
 
 ---
 
@@ -207,6 +209,9 @@ bash scripts/build-app.sh <slug>
 
 # 改了 shared/cmd 时再跑
 bash scripts/test-lifecycle.sh
+
+# 改了 verify-fpk.sh 时再跑
+bash scripts/test-verify-fpk.sh
 ```
 
 全部通过后提交：
@@ -239,7 +244,10 @@ bash scripts/build-app.sh <slug> <旧版本>
 ## 常见问题
 
 **构建出来 app.tgz 只有几 KB？**
-下载失败或解压路径写错。`build-fpk.sh` 对原生应用有 >10KB 的检查，会直接报错。
+下载失败或解压路径错误。`build-fpk.sh` 对原生应用有 >10KB 的检查，会直接报错。
+
+**L2 报「敏感文件」或「链接目标越界」？**
+`app.tgz` 里混进了不该分发的东西。上游包自带的证书、示例 `.env`、符号链接最常见——在 `build.sh` 里只拷贝需要的文件（像 certimate 的 `unzip pkg.zip certimate` 那样按名取），不要整个目录 `cp -a`。
 
 **装上去点不开？**
 三处端口必须一致：`manifest.service_port`、`ui/config` 的 `port`、`<slug>.sc` 的 `src.ports`。

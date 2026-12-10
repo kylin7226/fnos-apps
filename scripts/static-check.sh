@@ -157,6 +157,20 @@ check_app() {
     done
     [ -n "$(ls -A "${fnos}/cmd" 2>/dev/null)" ] || warn "cmd/ 为空（将完全使用共享框架，通常需要 service-setup）"
 
+    # --- 包内安全红线（AGENTS.md 3.10）：这两处的文件会原样进安装包 ---
+    # 在这里拦住比等到 L2 才报错便宜得多——那时上游已经下载完了
+    local leak
+    leak="$(find "${fnos}" "${app}/var" \( \
+          -type l -o -name '.DS_Store' -o -name '.git' \
+          -o -type f \( \
+              -name '.env' -o -name '.env.*' \
+              -o -name 'id_rsa*' -o -name 'id_ed25519*' -o -name 'id_ecdsa*' \
+              -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' \
+              -o -name 'credentials' -o -name '.netrc' -o -name '.npmrc' \
+          \) \
+        \) -print 2>/dev/null | head -10)"
+    [ -z "${leak}" ] || bad "应用目录里有不应进安装包的内容（敏感文件 / 符号链接）: $(echo "${leak}" | tr '\n' ' ')"
+
     # --- 模式相关 ---
     if [ -d "${fnos}/docker" ]; then
         local compose="${fnos}/docker/docker-compose.yaml"

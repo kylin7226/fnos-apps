@@ -167,11 +167,13 @@ bash scripts/static-check.sh <slug>     # 必须全绿
 bash scripts/build-app.sh <slug>        # 必须能出包
 bash scripts/verify-fpk.sh dist/*.fpk   # L2 必须通过
 bash scripts/test-lifecycle.sh          # 改了 shared/cmd 就必须跑
+bash scripts/test-verify-fpk.sh         # 改了 verify-fpk.sh 就必须跑
 python3 scripts/ci/generate-moo-json.py  # 改了 manifest/meta.env/生成器就必须跑
 ```
 
 - [ ] `static-check.sh` 无失败项
 - [ ] 本地能构建出 `.fpk` 且 `verify-fpk.sh` 通过
+- [ ] 应用目录里没有敏感文件、符号链接（L1 / L2 都会拦）
 - [ ] 图标齐全且尺寸正确
 - [ ] `CHANGELOG.md` 有对应条目
 - [ ] 端口已在规范表里登记

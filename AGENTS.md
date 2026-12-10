@@ -111,10 +111,12 @@ CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/
 `apps/<slug>/fnos/` 里的东西会原样进安装包，`app.tgz` 里的东西会被解压到用户设备。因此：
 
 - 不要放 `.env`、私钥、`*.pem`、`*.key`、`credentials`、`.git`、`.DS_Store`
-- 不要放符号链接；外部 `cmd/` 和内层 `payload/` 都一样
-- 原生应用的所有 ELF 必须与 `manifest.platform` 同架构；不能混入 macOS Mach-O 或 Windows PE
+- 不要放符号链接，也不要放设备节点 / FIFO——链接目标一旦是绝对路径或含 `..`，解压时就能写到安装目录外面
+- 原生应用的所有 ELF 必须与 `manifest.platform` 同架构（含几十 KB 的小辅助程序）；不能混入 macOS Mach-O 或 Windows PE
 
-上游 Release 包由 `build.sh` 下载后解包，是这条链路上最不可信的输入。`verify-fpk.sh` 会在解压前检查路径穿越、绝对路径、反斜杠、控制字符、重复成员和符号链接越界，并在解压后扫描敏感文件与二进制类型。
+上游 Release 包由 `build.sh` 下载后解包，是这条链路上最不可信的输入。`verify-fpk.sh` 会在解压前检查外层 `.fpk` 和内层 `app.tgz`：绝对路径、`..`、反斜杠、控制字符、越界的符号/硬链接、设备节点、重复成员、成员数与解压体积上限；预检不过就不解压。解压后再扫一遍敏感文件与二进制类型作为兜底。
+
+**`static-check.sh` 在 L1 就会拦 `apps/<slug>/fnos` 与 `apps/<slug>/var` 下的敏感文件和符号链接**，别等下载完才在 L2 发现。
 
 ---
 
@@ -194,6 +196,14 @@ bash scripts/build-app.sh syncthing            # 原生链路（会真实下载�
 
 `test-lifecycle.sh` 覆盖：启动、PID、状态码、HTTP 探活、幂等、停止、无残留、秒退判定、数据目录校验、Docker 模式判定。
 
+### 修改 `verify-fpk.sh`
+
+```bash
+bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
+```
+
+`verify-fpk.sh` 是用来拦恶意包的，它自己失效时**不会报错，只会静默放行**——少打印一行 ✗ 而已。所以每改一次都要跑回归测试，并给新加的检查项补一个「坏归档必须被拦住」的用例。新用例要断言两件事：退出码，以及报告里出现了预期的文字（预检类还要断言「已停止解压」，证明是在解压前拦住的）。
+
 ### 加一个新的生命周期钩子
 
 1. 在 `shared/cmd/common` 里加空实现（`service_xxx() { :; }`）
@@ -209,9 +219,10 @@ bash scripts/build-app.sh syncthing            # 原生链路（会真实下载�
 
 | 层 | 命令 | 耗时 | 覆盖 |
 |----|------|------|------|
-| L1 静态 | `bash scripts/static-check.sh [slug]` | ~1s | manifest 字段、图标尺寸、JSON 合法性、端口一致性、bash 语法、`pkill -f`、TODO 残留 |
+| L1 静态 | `bash scripts/static-check.sh [slug]` | ~1s | manifest 字段、图标尺寸、JSON 合法性、端口一致性、bash 语法、`pkill -f`、TODO 残留、敏感文件与符号链接 |
 | 框架 | `bash scripts/test-lifecycle.sh` | ~15s | 生命周期框架本身的行为 |
-| L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、归档安全、敏感文件、ELF 架构 |
+| L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、归档安全预检、敏感文件、ELF 架构 |
+| 校验器 | `bash scripts/test-verify-fpk.sh` | ~5s | `verify-fpk.sh` 自己：16 个已知好坏的归档，核对退出码与报告内容 |
 | L3 全链路 | `bash scripts/build-app.sh <slug>` | 视下载量 | 探版本 → 组装 → 打包 → L2 |
 
 真机验证只能人工：装到 fnOS 上点开、看日志、卸载看数据。

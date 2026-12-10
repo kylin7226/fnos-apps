@@ -33,6 +33,16 @@ jobs:
       - name: 生命周期框架冒烟测试
         run: bash scripts/test-lifecycle.sh
 
+  # verify-fpk.sh 负责拦恶意安装包，它自己失效时是静默放行，
+  # 所以用已知好坏的归档核对它的判断，而不是只在真实构建后调一次。
+  verify-fpk-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 产物校验器回归测试
+        run: bash scripts/test-verify-fpk.sh
+
   script-syntax:
     runs-on: ubuntu-latest
     steps:

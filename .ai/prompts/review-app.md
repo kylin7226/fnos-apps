@@ -8,6 +8,7 @@
 
 **结构与元数据**
 - [ ] `apps/<slug>/fnos/` 里没有多余文件（文档、测试、临时文件都会进安装包）
+- [ ] 没有敏感文件（`.env`、私钥、`*.pem`、`*.key`）、符号链接、`.DS_Store`
 - [ ] `manifest` 的 `appname` 与目录名一致；`version` 是 `0.0.0`；`checksum` 为空；`desc` 不是 TODO
 - [ ] `desktop_applaunchname` 与 `ui/config` 的键名一致
 - [ ] 三处端口一致（manifest / ui/config / .sc）
@@ -34,6 +35,8 @@
 - [ ] `build.sh` 用 `dl` 而非裸 curl
 - [ ] 双架构变量用 `fnos_arch_vars`，没有硬编码 amd64
 - [ ] 有「二进制是否存在且够大」的校验
+- [ ] `build.sh` 解包上游归档时没有加 `tar -P` / `--absolute-names` 这类放宽选项（默认行为会拒绝绝对路径与 `..`，别关掉）
+- [ ] 最终 `.fpk` 通过了 `scripts/verify-fpk.sh`（含归档安全审计）
 
 **收尾**
 - [ ] `CHANGELOG.md` 有对应条目
