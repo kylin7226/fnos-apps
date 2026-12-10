@@ -121,7 +121,14 @@ check_app() {
             || bad "ui/config 中找不到 desktop_applaunchname 声明的入口: ${launch}"
     fi
 
-    # --- 防火墙规则与端口一致性 ---
+    # --- 端口一致性：manifest / ui/config / .sc 三处必须一致 ---
+    local ui_port
+    if [ -f "${fnos}/ui/config" ]; then
+        ui_port="$(sed -n 's/.*"port"[[:space:]]*:[[:space:]]*"\([0-9]*\)".*/\1/p' "${fnos}/ui/config" | head -1)"
+        [ -n "${ui_port}" ] && [ "${ui_port}" != "${port}" ] \
+            && bad "ui/config 的 port (${ui_port}) 与 manifest.service_port (${port}) 不一致"
+    fi
+
     local sc
     sc="$(ls "${fnos}"/*.sc 2>/dev/null | head -1)"
     if [ -n "${sc}" ]; then
@@ -157,7 +164,6 @@ check_app() {
                 && bad "compose 不能使用 env_file（fnOS 直接调 Docker API，会忽略它）"
             grep -q 'CHANGE_ME' <(grep -v '^[[:space:]]*#' "${compose}") \
                 && bad "compose 仍有 CHANGE_ME 占位符"
-            grep -q 'container_name' "${fnos}/config/resource" 2>/dev/null || true
             grep -q 'docker-project' "${fnos}/config/resource" \
                 || bad "Docker 应用必须在 config/resource 中声明 docker-project"
         else

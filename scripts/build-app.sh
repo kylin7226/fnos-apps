@@ -11,7 +11,7 @@
 # 示例:
 #   ./scripts/build-app.sh syncthing                 # 最新版，当前机器架构
 #   ./scripts/build-app.sh syncthing 1.27.10         # 指定版本
-#   ./scripts/build-app.sh syncthing -- arch x86     # 指定架构
+#   ./scripts/build-app.sh syncthing --arch x86      # 指定架构
 # ==============================================================================
 set -euo pipefail
 

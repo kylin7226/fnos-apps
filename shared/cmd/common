@@ -335,6 +335,10 @@ fnos_uninstall_init() {
 }
 
 fnos_uninstall_callback() {
+    # 这里会执行删除，必须先校验数据路径，否则 TRIM_PKGVAR 异常时
+    # `find ... -delete` 会抹掉系统目录（如 /etc）。其余生命周期入口
+    # 在 fnos_install_*/fnos_upgrade_* 里也都做了同样的校验。
+    fnos_guard_datadir || exit 1
     service_postuninst
     # 只有用户在卸载向导里明确选择删除，才动数据目录
     if [ "${wizard_delete_data:-false}" = "true" ]; then
