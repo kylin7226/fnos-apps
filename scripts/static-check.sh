@@ -139,7 +139,8 @@ check_app() {
     for f in "${fnos}"/cmd/*; do
         [ -f "${f}" ] || continue
         bash -n "${f}" 2>/dev/null || bad "bash 语法错误: $(basename "${f}")"
-        if grep -qE 'pkill[[:space:]]+(-[0-9A-Za-z]+[[:space:]]+)*-f' "${f}"; then
+        # 排除注释行：解释「为什么不能用 pkill -f」的说明也算违规就成误报了
+        if sed 's/^[[:space:]]*#.*$//' "${f}" | grep -qE 'pkill[[:space:]]+(-[0-9A-Za-z]+[[:space:]]+)*-f'; then
             bad "$(basename "${f}") 使用了 pkill -f，会误杀同参数进程，请改用 pkill -x"
         fi
     done
