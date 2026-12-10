@@ -9,7 +9,6 @@ distributor_url       = https://github.com/kylin7226/fnos-apps
 desktop_uidir         = ui
 desktop_applaunchname = vaultwarden.Application
 service_port          = 8880
-checkport             = false
 desc                  = 轻量级 Bitwarden 兼容密码管理服务端，Rust 编写，资源占用低，支持自托管密码库。
 source                = thirdparty
 checksum              =
