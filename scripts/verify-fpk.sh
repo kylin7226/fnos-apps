@@ -28,11 +28,78 @@ echo "${DIM}── $(basename "${FPK}") ──${NC}"
 tar -tzf "${FPK}" >/dev/null 2>&1 || { bad "不是合法的 tar.gz（文件可能被截断）"; exit 1; }
 ok "tar.gz 结构完整"
 
+# 2. 归档安全预检：必须在解压前完成，避免恶意成员写到暂存区之外。
+#    检查项参考社区 FPK 构建 skill 的安全审计清单，但这里独立实现。
+#    外层 .fpk 和内层 app.tgz 都要查——后者来自上游产物，风险更高。
+audit_archive() {
+    local archive="$1" label="$2"
+    local tmpdir raw norm count dup member link_target normalized
+    tmpdir="$(mktemp -d)"
+
+    if ! tar -tzf "${archive}" > "${tmpdir}/raw" 2>/dev/null; then
+        bad "${label}: 无法列出归档成员"
+        rm -rf "${tmpdir}"
+        return 1
+    fi
+    raw="${tmpdir}/raw"
+    norm="${tmpdir}/norm"
+
+    count="$(wc -l < "${raw}" | tr -d ' ')"
+    [ "${count}" -le 20000 ] || bad "${label}: 成员数过多 (${count})"
+
+    # 流式统计解压后体积，不落盘；防止压缩炸弹把暂存区撑爆
+    unpacked="$(gzip -dc "${archive}" 2>/dev/null | wc -c | tr -d ' ')"
+    [ "${unpacked}" -le 2147483648 ] || bad "${label}: 解压后体积超过 2 GiB (${unpacked} 字节)"
+
+    : > "${norm}"
+    while IFS= read -r member; do
+        [ -n "${member}" ] || continue
+
+        case "${member}" in
+            /*) bad "${label}: 绝对路径成员 ${member}"; continue ;;
+            *'\'*) bad "${label}: 成员含反斜杠 ${member}"; continue ;;
+        esac
+        printf '%s' "${member}" | LC_ALL=C grep -q '[[:cntrl:]]' \
+            && bad "${label}: 成员含控制字符 ${member}"
+        case "/${member}/" in
+            */../*) bad "${label}: 父级路径成员 ${member}" ;;
+        esac
+
+        # tar 会把符号链接列成 "link -> target"，这里只做静态检查，不跟随链接
+        case "${member}" in
+            *' -> '*)
+                link_target="${member#* -> }"
+                case "${link_target}" in
+                    /*|..|../*|*/../*|*/..) bad "${label}: 符号链接目标越界 ${member}" ;;
+                esac
+                member="${member%% -> *}"
+                ;;
+        esac
+
+        normalized="${member#./}"
+        while printf '%s' "${normalized}" | grep -q '//'; do
+            normalized="${normalized//\/\//\/}"
+        done
+        normalized="${normalized%/}"
+        [ -n "${normalized}" ] || normalized="."
+        printf '%s\n' "${normalized}" >> "${norm}"
+    done < "${raw}"
+
+    dup="$(sort "${norm}" | uniq -d | head -1)"
+    [ -z "${dup}" ] || bad "${label}: 重复成员 ${dup}"
+    rm -rf "${tmpdir}"
+    return 0
+}
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
+
+audit_archive "${FPK}" "外层 .fpk"
+# 预检不通过就不解压，防止 ../ 成员在解压阶段落盘到暂存区外
+[ "${FAILED}" -eq 0 ] || { echo "${RED}归档安全预检失败，已停止解压${NC}"; exit 1; }
 tar -xzf "${FPK}" -C "${WORK}"
 
-# 2. 必需成员
+# 3. 必需成员（先列出，稍后再做包内安全扫描）
 for member in manifest app.tgz cmd/main cmd/common \
               cmd/install_init cmd/install_callback \
               cmd/upgrade_init cmd/upgrade_callback \
@@ -46,7 +113,7 @@ for member in manifest app.tgz cmd/main cmd/common \
 done
 [ "${FAILED}" -eq 0 ] && ok "必需成员齐全（15 项）"
 
-# 3. manifest 与校验和
+# 4. manifest 与校验和
 manifest_get() { sed -n "s/^$2[[:space:]]*=[[:space:]]*//p" "$1" | head -1 | sed 's/[[:space:]]*$//'; }
 APPNAME="$(manifest_get "${WORK}/manifest" appname)"
 VERSION="$(manifest_get "${WORK}/manifest" version)"
@@ -61,22 +128,31 @@ fi
 [ "${CHECKSUM}" = "${ACTUAL}" ] && ok "checksum 与 app.tgz 一致 (${ACTUAL})" \
     || bad "checksum 不匹配: manifest=${CHECKSUM} 实际=${ACTUAL}"
 
-# 4. 文件名与 manifest 自洽
+# 5. 文件名与 manifest 自洽
 BASE="$(basename "${FPK}" .fpk)"
 EXPECTED="${APPNAME}_${VERSION}_${PLATFORM}"
 [ "${BASE}" = "${EXPECTED}" ] && ok "文件名与 manifest 一致 (${EXPECTED})" \
     || bad "文件名与 manifest 不符: 文件名=${BASE} 期望=${EXPECTED}"
 
-# 5. 载荷形态判定
+# 6. 载荷形态判定
 mkdir -p "${WORK}/payload"
-tar -xzf "${WORK}/app.tgz" -C "${WORK}/payload" 2>/dev/null
-if [ -f "${WORK}/payload/docker/docker-compose.yaml" ]; then
+FAILED_BEFORE="${FAILED}"
+audit_archive "${WORK}/app.tgz" "内层 app.tgz" || true
+PAYLOAD_OK=1
+if [ "${FAILED}" -gt "${FAILED_BEFORE}" ]; then
+    bad "app.tgz 安全预检失败，已停止解压载荷"
+    PAYLOAD_OK=0
+else
+    tar -xzf "${WORK}/app.tgz" -C "${WORK}/payload" 2>/dev/null
+fi
+
+if [ "${PAYLOAD_OK}" -eq 1 ] && [ -f "${WORK}/payload/docker/docker-compose.yaml" ]; then
     ok "Docker 模式载荷"
     grep -q '${VERSION}' "${WORK}/payload/docker/docker-compose.yaml" \
         && bad "compose 中的 \${VERSION} 未被替换"
     grep -q 'container_name' "${WORK}/payload/docker/docker-compose.yaml" \
         || bad "compose 缺少 container_name"
-else
+elif [ "${PAYLOAD_OK}" -eq 1 ]; then
     # 原生模式：至少得有一个 ELF 可执行文件，且架构要对得上
     ELF="$(find "${WORK}/payload" -type f -size +100k -exec sh -c \
         'head -c4 "$1" | od -An -tx1 | tr -d " \n" | grep -q 7f454c46 && echo "$1"' _ {} \; 2>/dev/null | head -1)"
@@ -95,11 +171,54 @@ else
     fi
 fi
 
-# 6. 脚本可执行位
+# 7. 脚本可执行位
 for f in "${WORK}"/cmd/*; do
     [ -f "${f}" ] || continue
     [ -x "${f}" ] || warn "$(basename "${f}") 没有执行权限"
 done
+
+# 8. 包内安全扫描：符号链接逃逸、敏感文件、混入的错误架构二进制。
+#    扫描范围覆盖外层 cmd/ 和内层 payload/——生命周期脚本也可能是 ELF。
+while IFS= read -r -d '' link; do
+    target="$(readlink "${link}" 2>/dev/null || true)"
+    [ -n "${target}" ] || continue
+    case "${target}" in
+        /*|..|../*|*/../*|*/..)
+            bad "包内符号链接目标越界: ${link#"${WORK}"/} -> ${target}"
+            ;;
+    esac
+done < <(find "${WORK}" -type l -print0 2>/dev/null)
+
+secrets="$(find "${WORK}" -type f \( \
+      -name '.env' -o -name '.env.*' \
+      -o -name 'id_rsa*' -o -name 'id_ed25519*' -o -name 'id_ecdsa*' \
+      -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' -o -name '*.jks' \
+      -o -name 'credentials' -o -name '.npmrc' -o -name '.netrc' \
+      -o -name '.DS_Store' -o -name '.git' \
+    \) -print 2>/dev/null | head -10 | sed "s|^${WORK}/||")"
+[ -z "${secrets}" ] || bad "包内疑似敏感文件（不应随安装包分发）: $(echo "${secrets}" | tr '\n' ' ')"
+
+while IFS= read -r -d '' f; do
+    magic="$(head -c4 "${f}" | od -An -tx1 | tr -d ' \n')"
+    case "${magic}" in
+        7f454c46)
+            # e_machine: 偏移 18，2 字节小端。0x3E=x86-64，0xB7=aarch64
+            MACHINE="$(od -An -tu1 -j18 -N2 "${f}" | tr -s ' ' | sed 's/^ //')"
+            set -- ${MACHINE}
+            CODE=$(( $1 + $2 * 256 ))
+            case "${PLATFORM}:${CODE}" in
+                x86:62|arm:183) ;;
+                *) bad "二进制架构 (e_machine=${CODE}) 与 platform=${PLATFORM} 不符: ${f#"${WORK}"/}" ;;
+            esac
+            ;;
+        cafebabe|cafebabf|cefaedfe|cffaedfe)
+            bad "包内含 macOS Mach-O 二进制，无法在 fnOS 运行: ${f#"${WORK}"/}"
+            ;;
+        4d5a*)
+            bad "包内含 Windows PE 可执行文件: ${f#"${WORK}"/}"
+            ;;
+    esac
+done < <(find "${WORK}" -type f -size +64k -print0 2>/dev/null)
 
 echo ""
 if [ "${FAILED}" -eq 0 ]; then

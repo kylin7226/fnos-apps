@@ -106,6 +106,16 @@ fnOS 直接调 Docker API，不走 `docker compose` CLI：
 
 CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/ci/**` 变动时，会重建**所有**应用。改这些文件前先跑 `scripts/test-lifecycle.sh`。
 
+### 3.10 安装包里不能带敏感文件和外来二进制
+
+`apps/<slug>/fnos/` 里的东西会原样进安装包，`app.tgz` 里的东西会被解压到用户设备。因此：
+
+- 不要放 `.env`、私钥、`*.pem`、`*.key`、`credentials`、`.git`、`.DS_Store`
+- 不要放符号链接；外部 `cmd/` 和内层 `payload/` 都一样
+- 原生应用的所有 ELF 必须与 `manifest.platform` 同架构；不能混入 macOS Mach-O 或 Windows PE
+
+上游 Release 包由 `build.sh` 下载后解包，是这条链路上最不可信的输入。`verify-fpk.sh` 会在解压前检查路径穿越、绝对路径、反斜杠、控制字符、重复成员和符号链接越界，并在解压后扫描敏感文件与二进制类型。
+
 ---
 
 ## 4. 目录速查
@@ -201,7 +211,7 @@ bash scripts/build-app.sh syncthing            # 原生链路（会真实下载�
 |----|------|------|------|
 | L1 静态 | `bash scripts/static-check.sh [slug]` | ~1s | manifest 字段、图标尺寸、JSON 合法性、端口一致性、bash 语法、`pkill -f`、TODO 残留 |
 | 框架 | `bash scripts/test-lifecycle.sh` | ~15s | 生命周期框架本身的行为 |
-| L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、ELF 架构 |
+| L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、归档安全、敏感文件、ELF 架构 |
 | L3 全链路 | `bash scripts/build-app.sh <slug>` | 视下载量 | 探版本 → 组装 → 打包 → L2 |
 
 真机验证只能人工：装到 fnOS 上点开、看日志、卸载看数据。
