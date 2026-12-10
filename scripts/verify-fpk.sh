@@ -46,85 +46,88 @@ has_parent_ref() {
     return 1
 }
 
+command -v python3 >/dev/null 2>&1 || { echo "需要 python3（用于归档安全预检）"; exit 1; }
+
 audit_archive() {
     local archive="$1" label="$2"
-    local tmpdir raw meta norm count unpacked dup member normalized mtype mtarget
+    local tmpdir report line
     tmpdir="$(mktemp -d)"
 
-    if ! tar -tzf "${archive}" > "${tmpdir}/raw" 2>/dev/null; then
+    # 成员类型和链接目标不能从 tar -tv 的文本里解析：GNU tar 与 bsdtar 的
+    # 输出格式不一致（硬链接的 "link to <目标>" 在 GNU tar 下会丢失），
+    # 会让越界硬链接在 CI 的 GNU tar 上漏检。Python tarfile 直接读结构化
+    # header，跨平台一致；这里只让它输出「问题文本」，由 bash 统一计数。
+    if ! python3 - "${archive}" > "${tmpdir}/report" 2>/dev/null <<'PY'
+import sys
+import tarfile
+
+archive = sys.argv[1]
+
+
+def esc(s):
+    return s.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+
+
+def has_parent(path):
+    return ".." in path.split("/")
+
+
+try:
+    with tarfile.open(archive, "r:gz") as tf:
+        members = tf.getmembers()
+except Exception:
+    print("无法列出归档成员")
+    sys.exit(0)
+
+if len(members) > 20000:
+    print(f"成员数过多 ({len(members)})")
+
+# 只统计普通文件的内容体积，防止压缩炸弹把暂存区撑爆
+unpacked = sum(m.size for m in members if m.isfile())
+if unpacked > 2147483648:
+    print(f"解压后体积超过 2 GiB ({unpacked} 字节)")
+
+seen = set()
+for m in members:
+    name = m.name
+    if name.startswith("/") or name.startswith("\\"):
+        print(f"绝对路径成员 {esc(name)}")
+    if "\\" in name:
+        print(f"成员含反斜杠 {esc(name)}")
+    if any(ord(c) < 32 for c in name):
+        print(f"成员含控制字符 {esc(name)}")
+    if has_parent(name):
+        print(f"父级路径成员 {esc(name)}")
+    if m.isdev():  # 字符/块设备、FIFO
+        print(f"含设备节点或 FIFO 等特殊文件 {esc(name)}")
+    if m.issym() or m.islnk():
+        target = m.linkname
+        if target.startswith("/") or target.startswith("\\"):
+            print(f"链接目标是绝对路径 {esc(name)} -> {esc(target)}")
+        if has_parent(target):
+            print(f"链接目标越界 {esc(name)} -> {esc(target)}")
+    # 规范化后查重：去掉 ./ 前缀、折叠 //、去尾部 /
+    norm = name
+    while norm.startswith("./"):
+        norm = norm[2:]
+    while "//" in norm:
+        norm = norm.replace("//", "/")
+    norm = norm.rstrip("/") or "."
+    if norm in seen:
+        print(f"重复成员 {esc(norm)}")
+    seen.add(norm)
+PY
+    then
         bad "${label}: 无法列出归档成员"
         rm -rf "${tmpdir}"
         return 1
     fi
-    raw="${tmpdir}/raw"
-    meta="${tmpdir}/meta"
-    norm="${tmpdir}/norm"
 
-    count="$(wc -l < "${raw}" | tr -d ' ')"
-    [ "${count}" -le 20000 ] || bad "${label}: 成员数过多 (${count})"
-
-    # 流式统计解压后体积，不落盘；防止压缩炸弹把暂存区撑爆
-    unpacked="$(gzip -dc "${archive}" 2>/dev/null | wc -c | tr -d ' ')"
-    unpacked="${unpacked:-0}"
-    [ "${unpacked}" -le 2147483648 ] || bad "${label}: 解压后体积超过 2 GiB (${unpacked} 字节)"
-
-    # tar -t 只给成员名，看不到类型和链接目标。tar -tv 与 tar -t 逐行一一对应：
-    # 首字符是类型位（- 普通文件 d 目录 l 符号链接 h 硬链接 c/b/p 设备与 FIFO），
-    # 符号链接行末尾是 " -> <目标>"，硬链接是 " link to <目标>"（两种写法不同）。
-    # 两份列表按行号配对，文件名里有空格也不会解析错。
-    tar -tvzf "${archive}" > "${tmpdir}/tv" 2>/dev/null || true
-    awk '{
-        t = substr($0, 1, 1)
-        i = index($0, " -> ")
-        if (i > 0) { printf "%s\t%s\n", t, substr($0, i + 4); next }
-        i = index($0, " link to ")
-        if (i > 0) { printf "%s\t%s\n", t, substr($0, i + 9); next }
-        printf "%s\t\n", t
-    }' "${tmpdir}/tv" > "${meta}"
-
-    : > "${norm}"
-    while IFS= read -r member && IFS=$'\t' read -r mtype mtarget <&3; do
-        [ -n "${member}" ] || continue
-
-        case "${mtype}" in
-            c|b|p|s) bad "${label}: 含设备节点或 FIFO 等特殊文件 ${member}" ;;
-        esac
-
-        case "${member}" in
-            /*) bad "${label}: 绝对路径成员 ${member}"; continue ;;
-            *'\'*) bad "${label}: 成员含反斜杠 ${member}"; continue ;;
-        esac
-        printf '%s' "${member}" | LC_ALL=C grep -q '[[:cntrl:]]' \
-            && bad "${label}: 成员含控制字符 ${member}"
-        case "/${member}/" in
-            */../*) bad "${label}: 父级路径成员 ${member}" ;;
-        esac
-
-        # 链接目标若为绝对路径或指向归档根之外，解压后就能写到暂存区外面
-        if [ "${mtype}" = "l" ] || [ "${mtype}" = "h" ]; then
-            case "${mtarget}" in
-                /*) bad "${label}: 链接目标是绝对路径 ${member} -> ${mtarget}" ;;
-            esac
-            has_parent_ref "${mtarget}" \
-                && bad "${label}: 链接目标越界 ${member} -> ${mtarget}"
-        fi
-
-        normalized="${member#./}"
-        while printf '%s' "${normalized}" | grep -q '//'; do
-            normalized="${normalized//\/\//\/}"
-        done
-        normalized="${normalized%/}"
-        [ -n "${normalized}" ] || normalized="."
-        printf '%s\n' "${normalized}" >> "${norm}"
-    done <"${raw}" 3<"${meta}"
-
-    # 两份列表行数不等说明成员名含特殊字符，按行配对不可信，直接判失败
-    if IFS= read -r _ <&3; then
-        bad "${label}: 成员名与类型列表无法一一对应（成员名可能含特殊字符）"
-    fi
-
-    dup="$(sort "${norm}" | uniq -d | head -1)"
-    [ -z "${dup}" ] || bad "${label}: 重复成员 ${dup}"
+    report="${tmpdir}/report"
+    while IFS= read -r line; do
+        [ -n "${line}" ] || continue
+        bad "${label}: ${line}"
+    done < "${report}"
     rm -rf "${tmpdir}"
     return 0
 }
@@ -221,8 +224,8 @@ done
 
 # 8. 包内安全扫描：符号链接逃逸、敏感文件、混入的错误架构二进制。
 #    扫描范围覆盖外层 cmd/ 和内层 payload/——生命周期脚本也可能是 ELF。
-#    这是解压前的预检（第 2 步）之外的兜底：预检依赖 tar 的列表输出格式，
-#    这里看的是磁盘上真实落下来的东西。
+#    这是解压前的预检（第 2 步）之外的兜底：预检看的是归档 header，
+#    这里看的是磁盘上真实落下来的东西，两者互为补充。
 SEC_BEFORE="${FAILED}"
 
 while IFS= read -r -d '' link; do
