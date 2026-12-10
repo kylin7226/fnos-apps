@@ -25,6 +25,8 @@
 | [Vaultwarden](apps/vaultwarden/) | 8880 | Docker | 轻量级 Bitwarden 兼容密码管理服务端 |
 | [Certimate](apps/certimate/) | 57701 | 原生 | SSL 证书申请、部署与自动续期的可视化编排 |
 
+各应用的首次登录方式（含默认账号、端口）见对应应用目录的 README，例如 [Certimate](apps/certimate/README.md)。
+
 完整的机器可读清单见 [`apps.json`](apps.json)。
 
 ## 在 Moo 应用中心里使用
