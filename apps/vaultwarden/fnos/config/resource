@@ -5,10 +5,7 @@
     "data-share": {
         "shares": [
             {
-                "name": "Vaultwarden",
-                "permission": {
-                    "rw": ["vaultwarden"]
-                }
+                "name": "vaultwarden"
             }
         ]
     },

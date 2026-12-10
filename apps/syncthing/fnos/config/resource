@@ -5,10 +5,7 @@
     "data-share": {
         "shares": [
             {
-                "name": "Syncthing",
-                "permission": {
-                    "rw": ["syncthing"]
-                }
+                "name": "syncthing"
             }
         ]
     },

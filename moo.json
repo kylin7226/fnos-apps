@@ -1,0 +1,69 @@
+{
+  "schema_version": "moo",
+  "source_info": {
+    "name": "kylin7226 的 fnOS 应用库",
+    "distributor": "kylin7226",
+    "homepage": "https://github.com/kylin7226/fnos-apps",
+    "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
+    "updated_at": "2026-12-10T03:49:13Z"
+  },
+  "apps": {
+    "certimate": {
+      "display_name": "Certimate",
+      "app_type": "fpk",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "desc": "开源自托管的 SSL 证书管理工具，可视化编排证书的申请、部署与自动续期，支持 70+ 域名服务商与 160+ 部署目标。",
+      "author": "certimate-go",
+      "distributor": "kylin7226",
+      "homepage": "https://github.com/certimate-go/certimate",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/certimate/fnos/ICON_256.PNG",
+      "service_port": 57701,
+      "categories": [
+        "开发工具"
+      ],
+      "install_type": "package"
+    },
+    "syncthing": {
+      "display_name": "Syncthing",
+      "app_type": "fpk",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "desc": "开源的点对点文件同步工具，多设备间加密同步，无需中心服务器。",
+      "author": "syncthing",
+      "distributor": "kylin7226",
+      "homepage": "https://syncthing.net",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/syncthing/fnos/ICON_256.PNG",
+      "service_port": 8384,
+      "categories": [
+        "下载"
+      ],
+      "install_type": "package"
+    },
+    "vaultwarden": {
+      "display_name": "Vaultwarden",
+      "app_type": "docker",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "desc": "轻量级 Bitwarden 兼容密码管理服务端，Rust 编写，资源占用低，支持自托管密码库。",
+      "author": "dani-garcia",
+      "distributor": "kylin7226",
+      "homepage": "https://github.com/dani-garcia/vaultwarden",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/vaultwarden/fnos/ICON_256.PNG",
+      "service_port": 8880,
+      "categories": [
+        "开发工具"
+      ],
+      "install_type": "package"
+    }
+  }
+}

@@ -90,6 +90,10 @@ check_app() {
     local desc
     desc="$(manifest_get "${manifest}" desc)"
     echo "${desc}" | grep -qi "TODO" && bad "manifest.desc 仍是 TODO 占位内容"
+    for key in maintainer maintainer_url; do
+        manifest_get "${manifest}" "${key}" | grep -qi "TODO" \
+            && bad "manifest.${key} 仍是 TODO 占位内容（应填上游作者/项目地址）"
+    done
 
     # --- 图标 ---
     local size

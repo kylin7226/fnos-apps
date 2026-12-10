@@ -33,6 +33,17 @@
 
 **两者必须同时存在**，缺一个 CI 就不会构建它。
 
+仓库根目录还有两个**自动生成**的清单，不要手改：
+
+| 文件 | 消费者 | 生成脚本 |
+|------|--------|----------|
+| `apps.json` | 网页 / 脚本 / 外部目录 | `scripts/ci/generate-catalog.sh` |
+| `moo.json` | Moo 应用中心（第三方应用源） | `scripts/ci/generate-moo-json.py` |
+
+两者的数据源都是 manifest + meta.env + GitHub Releases。`moo.json` 遵循
+[Moo 应用源协议](https://github.com/Blue-Mink/moo/blob/main/docs/Moo应用源协议.md)：分类只能取它的 13 类固定清单，
+版本号必须与包内 manifest 一致，`releases` 的包直链/sha256 来自 Release 资产。
+
 ### 共享框架是「叠加」不是「继承」
 
 `build-fpk.sh` 先把 `shared/cmd/*` 全部复制进包，再用 `apps/<slug>/fnos/cmd/*` 覆盖同名文件。
@@ -117,6 +128,7 @@ CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/
 | 生命周期入口分发 | `shared/cmd/main` |
 | 版本标签策略 | `scripts/ci/resolve-release-tag.sh` |
 | 应用目录生成 | `scripts/ci/generate-catalog.sh` |
+| Moo 应用源生成 | `scripts/ci/generate-moo-json.py` |
 | CI 触发与矩阵 | `.github/workflows/build-apps.yml` |
 | 单应用发布流水线 | `.github/workflows/reusable-build-app.yml` |
 
@@ -227,7 +239,7 @@ bash scripts/build-app.sh syncthing            # 原生链路（会真实下载�
 - ❌ 修改上游业务逻辑、给上游源码打补丁
 - ❌ 引入需要 root 运行的应用（第三方包不支持）
 - ❌ 在 `apps/<slug>/fnos/` 里放 README、测试脚本、临时文件——它们都会进安装包
-- ❌ 手动编辑 `apps.json`（由 `generate-catalog.sh` 生成）
+- ❌ 手动编辑 `apps.json` 或 `moo.json`（分别由 `generate-catalog.sh` 与 `generate-moo-json.py` 生成）
 - ❌ 手动填 `manifest.checksum` 或 `version`
 - ❌ 给 Docker 应用写 `cmd/main`（共享框架已覆盖，重复写会引入不一致）
 - ❌ 用 `docker compose` 命令管理容器（平台不这么干）

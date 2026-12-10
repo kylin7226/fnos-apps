@@ -167,6 +167,7 @@ bash scripts/static-check.sh <slug>     # 必须全绿
 bash scripts/build-app.sh <slug>        # 必须能出包
 bash scripts/verify-fpk.sh dist/*.fpk   # L2 必须通过
 bash scripts/test-lifecycle.sh          # 改了 shared/cmd 就必须跑
+python3 scripts/ci/generate-moo-json.py  # 改了 manifest/meta.env/生成器就必须跑
 ```
 
 - [ ] `static-check.sh` 无失败项

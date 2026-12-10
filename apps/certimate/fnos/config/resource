@@ -5,10 +5,7 @@
     "data-share": {
         "shares": [
             {
-                "name": "Certimate",
-                "permission": {
-                    "rw": ["certimate"]
-                }
+                "name": "certimate"
             }
         ]
     },

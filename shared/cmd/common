@@ -288,11 +288,15 @@ fnos_fix_ownership() {
     return 0
 }
 
+# 把系统授予的路径变量固化下来，供升级/配置阶段或应用自身读取。
+# 这些变量由 fnOS 在安装上下文注入，回调阶段未必仍有值。
 fnos_save_installer_vars() {
     mkdir -p "${INST_ETC}" 2>/dev/null || true
     : > "${INST_VARIABLES}" 2>/dev/null || return 0
-    [ -n "${GROUP:-}" ] && echo "GROUP=${GROUP}" >> "${INST_VARIABLES}"
-    [ -n "${SHARE_PATH:-}" ] && echo "SHARE_PATH=${SHARE_PATH}" >> "${INST_VARIABLES}"
+    local key
+    for key in TRIM_DATA_SHARE_PATHS TRIM_DATA_ACCESSIBLE_PATHS TRIM_APPDEST_VOL; do
+        [ -n "${!key:-}" ] && printf '%s=%s\n' "${key}" "${!key}" >> "${INST_VARIABLES}"
+    done
     return 0
 }
 

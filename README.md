@@ -27,6 +27,18 @@
 
 完整的机器可读清单见 [`apps.json`](apps.json)。
 
+## 在 Moo 应用中心里使用
+
+本仓库也是一个 [Moo](https://github.com/Blue-Mink/moo) 应用源：根目录的 [`moo.json`](moo.json) 按
+[Moo 应用源协议](https://github.com/Blue-Mink/moo/blob/main/docs/Moo应用源协议.md) 生成。
+
+- 在 Moo 中：设置 → 应用源 → 添加源，粘贴仓库地址 `https://github.com/kylin7226/fnos-apps`
+- 或粘贴 `moo.json` 直链：`https://raw.githubusercontent.com/kylin7226/fnos-apps/main/moo.json`
+- 也可直接在首页搜索框粘贴上述链接，不添加源就能预览
+
+`moo.json` 由 CI 在每次 Release 后自动重新生成并提交（含包直链、sha256、体积、多版本），**不要手动编辑**。
+首次发布前所有应用都没有可安装包，Moo 会跳过它们；发布后重新同步即可。
+
 ## 目录结构
 
 ```
@@ -60,6 +72,8 @@ fnos-apps/
 │   ├── test-lifecycle.sh      生命周期冒烟测试
 │   ├── lib/                   构建脚本共享库
 │   └── ci/                    版本标签策略、目录生成
+├── moo.json                   Moo 应用源索引（自动生成）
+├── apps.json                  本仓库应用清单（自动生成）
 └── .github/workflows/         构建与发布流水线
 ```
 

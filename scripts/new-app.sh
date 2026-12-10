@@ -56,8 +56,8 @@ appname               = ${SLUG}
 version               = 0.0.0
 display_name          = ${DISPLAY_NAME}
 platform              = x86
-maintainer            = kylin7226
-maintainer_url        = https://github.com/kylin7226
+maintainer            = TODO: 上游作者/组织名
+maintainer_url        = TODO: https://上游项目地址
 distributor           = kylin7226
 distributor_url       = https://github.com/kylin7226/fnos-apps
 desktop_uidir         = ui
@@ -173,10 +173,7 @@ cat > "${APP_DIR}/fnos/config/resource" <<EOF
     "data-share": {
         "shares": [
             {
-                "name": "${DISPLAY_NAME}",
-                "permission": {
-                    "rw": ["${SLUG}"]
-                }
+                "name": "${SLUG}"
             }
         ]
     },

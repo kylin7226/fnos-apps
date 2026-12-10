@@ -1,7 +1,8 @@
 name: Update Catalog
 
-# 发布后重新生成 apps.json 并提交。apps.json 是给外部（网页 / 应用中心 / 脚本）
-# 读取的应用清单，不要手动编辑。
+# 发布后重新生成 apps.json 与 moo.json 并提交。
+# apps.json 是本仓库的清单；moo.json 是 Moo 应用中心的应用源索引（协议要求放仓库根）。
+# 两者都由脚本生成，不要手动编辑。
 
 on:
   workflow_dispatch:
@@ -11,6 +12,7 @@ on:
       - 'apps/**/fnos/manifest'
       - 'scripts/apps/**/meta.env'
       - 'scripts/ci/generate-catalog.sh'
+      - 'scripts/ci/generate-moo-json.py'
 
 permissions:
   contents: write
@@ -32,15 +34,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/ci/generate-catalog.sh
 
+      - name: 生成 moo.json（Moo 应用源）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/ci/generate-moo-json.py
+
       - name: 提交变更
         run: |
           set -euo pipefail
-          if git diff --quiet -- apps.json; then
-            echo "apps.json 无变化"
+          if git diff --quiet -- apps.json moo.json; then
+            echo "目录文件无变化"
             exit 0
           fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps.json
+          git add apps.json moo.json
           git commit -m "chore: 更新应用目录 [skip ci]"
           git push

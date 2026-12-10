@@ -48,14 +48,18 @@ ICON_256.PNG       256×256 应用图标
 | 字段 | 默认 | 说明 |
 |------|------|------|
 | `platform` | `x86` | `x86` / `arm` / `all`。**不支持多值**，双架构靠打两个包 |
-| `checkport` | `true` | 设为 `false` 时不检查端口占用 |
+| `checkport` | `true` | 设为 `false` 时不检查端口占用；Docker 应用应保持 `true`，由系统在启动前检测映射端口 |
+
+**多端口与向导变量**（fnOS ≥ 1.2.1200）：`service_port` 支持逗号分隔的多个端口，以及 `${wizard_xxx}` 向导变量，如 `service_port=${wizard_http_port},${wizard_https_port}`。系统会检查全部端口，任一被占用就无法启动。使用此能力时必须同时声明 `os_min_version=1.2.1200`。本仓库的构建脚本目前按单端口设计，多端口应用需单独处理。
 | `install_type` | 空 | 空 = 用户选存储位置；`root` = 装到系统分区 |
 | `install_dep_apps` | — | 依赖应用，格式 `app1>2.2.2:app2`，只支持一层 |
 | `desktop_uidir` | `ui` | 桌面入口目录 |
 | `desktop_applaunchname` | — | 必须等于 `ui/config` 里的入口 ID |
 | `ctl_stop` | `true` | `false` 时隐藏启动/停止按钮 |
 | `os_min_version` | — | 最低系统版本 |
+| `os_max_version` | — | 最高系统版本，仅在有明确兼容上限时填写 |
 | `changelog` | — | 升级时展示的更新说明 |
+| `disable_authorization_path` | `false` | `true` 时隐藏应用设置里的授权目录配置；仅当应用完全不需要用户授权目录时使用 |
 | `maintainer` / `maintainer_url` | — | 上游维护者 |
 | `distributor` / `distributor_url` | — | 打包发布者 |
 
@@ -87,15 +91,21 @@ ICON_256.PNG       256×256 应用图标
 
 `TRIM_APPNAME`、`TRIM_APPVER`、`TRIM_OLD_APPVER`（仅升级时）、
 `TRIM_APPDEST`、`TRIM_PKGETC`、`TRIM_PKGVAR`、`TRIM_PKGTMP`、`TRIM_PKGHOME`、`TRIM_PKGMETA`、
+`TRIM_APPDEST_VOL`（应用安装所在存储空间路径）、
 `TRIM_SERVICE_PORT`、
 `TRIM_USERNAME`、`TRIM_GROUPNAME`、`TRIM_UID`、`TRIM_GID`、
-`TRIM_RUN_USERNAME`（当前执行脚本的用户，可能是 root）
+`TRIM_RUN_USERNAME` / `TRIM_RUN_GROUPNAME` / `TRIM_RUN_UID` / `TRIM_RUN_GID`（当前执行脚本的身份，特权流程中可能与应用用户不同）
 
 ### 日志与状态
 
 `TRIM_TEMP_LOGFILE` — 往这里写内容后 `exit 1`，前端会弹窗展示给用户。
 `TRIM_APP_STATUS` — `INSTALL` / `START` / `STOP` / `UPGRADE` / `UNINSTALL` / `CONFIG`
-`TRIM_SYS_VERSION*`、`TRIM_SYS_ARCH`
+`TRIM_TEMP_UPGRADE_FOLDER`（升级临时目录）、`TRIM_PKGINST_TEMP_DIR`（安装解压临时目录）、`TRIM_TEMP_TPKFILE`（包解压目录）
+`TRIM_API_TOKEN` — 调用 fnOS 开放 API 时的认证 token
+`TRIM_SYS_VERSION*`、`TRIM_SYS_ARCH`、`TRIM_KERNEL_VERSION`、`TRIM_SYS_LANGUAGE`、`TRIM_SYS_MACHINE_ID`、
+`TRIM_SYS_TIMEZONE`（系统时区，如 `Asia/Shanghai`；≥ 1.2.1200，compose 里可用 `${TRIM_SYS_TIMEZONE}`）
+
+**授权目录**：`TRIM_DATA_SHARE_PATHS`（资源声明的共享目录）与 `TRIM_DATA_ACCESSIBLE_PATHS`（用户授权的可访问路径），多个路径用 `:` 分隔；共享目录也可经 `/var/apps/<appname>/share/` 下的软链访问。读写前仍须自行校验权限。
 
 ### 向导变量
 
@@ -195,9 +205,11 @@ export PATH="/opt/myapp/bin:${PATH}"
 ```
 
 - `port-config` — 指向防火墙规则文件，**必须与 `*.sc` 文件名一致**
-- `data-share` — 在「文件管理 → 应用文件」中暴露的共享目录，`rw` / `ro`
-- `docker-project` — **Docker 应用必须声明**，否则容器不会被创建
-- `usr-local-linker` — 启动时软链到 `/usr/local/bin` 等目录，停止时移除
+- `data-share` — 在「文件管理 → 应用文件」中暴露的共享目录。**`name` 是共享路径名**（建议 `<appname>/<用途>` 做顶级目录，避免撞名），不是展示名；系统会自动为应用用户配置 ACL，通常**不需要写 `permission`**，仅在需授权其他用户/应用访问时才写 `rw` / `ro`。路径可用 `TRIM_DATA_SHARE_PATHS` 或 `/var/apps/<appname>/share/<name>` 访问
+- `docker-project` — **Docker 应用必须声明**，否则容器不会被创建；`path` 相对 `app/` 目录
+- `usr-local-linker` — 把 `bin` / `lib` / `etc` 下的文件软链到 `/usr/local/` 对应目录；命令名应带应用前缀避免冲突
+- `trim.file.userAccess` — 配合 `ui/config` 的 `fileTypes` 入口，声明后系统会自动完成用户个人文件授权（见官方 API 文档）
+- **只声明应用实际用到的资源**；`systemd-unit` 为空时可省略整段
 
 ---
 
@@ -220,16 +232,29 @@ export PATH="/opt/myapp/bin:${PATH}"
 }
 ```
 
-- 键名必须等于 manifest 的 `desktop_applaunchname`
+- 键名必须等于 manifest 的 `desktop_applaunchname`；入口 ID 建议用 `<appname>.<用途>` 前缀，可注册多个入口
 - `icon` 里的 `{0}` 由系统按尺寸替换，`images/64.png` 与 `images/256.png` 都要有
-- `type` 取 `url`（直接跳转端口）或 `iframe`（走网关嵌入，需要 `gatewayPrefix` + `gatewaySocket`）
-- `allUsers: true` 允许非管理员访问
+- `type` 取 `iframe`（在 fnOS 桌面窗口内打开）或 `url`（在浏览器标签页打开）
+- `port` 与 `url` 支持 `${wizard_xxx}` 向导变量；`protocol` 可留空由系统自适应
+- `allUsers: true` 允许非管理员访问；仅管理员入口用 `allUsers: false` + `control.accessPerm: readonly`
+- 其它可选字段：`fileTypes` + `noDisplay`（注册文件打开方式）、`control.accessPerm`（`editable`/`readonly`/`hidden`）
+- `feature.app`：飞牛 App ≥ 1.36.0 的 WebUI 容器样式（`navigationStyle`/`navigationBarTextStyle`/`backgroundColor`/`pageOrientation` 等），桌面端忽略。颜色值不带 `#`
+- 需要复用系统域名、登录态或 WebSocket 时用统一网关（见官方「统一网关」文档），而非独立端口
 
 ---
 
 ## 9. wizard
 
-安装向导是 JSON 数组，每个元素是一步：
+飞牛支持**四种**向导文件，都是 JSON 数组、每个元素一步：
+
+| 文件 | 时机 |
+|------|------|
+| `wizard/install` | 安装时 |
+| `wizard/upgrade` | 升级时 |
+| `wizard/uninstall` | 卸载时 |
+| `wizard/config` | 安装后从应用设置打开，用户可继续修改 |
+
+安装向导示例：
 
 ```json
 [
@@ -253,6 +278,12 @@ export PATH="/opt/myapp/bin:${PATH}"
 ```
 
 `field` 就是后续脚本里的变量名。卸载向导放 `wizard/uninstall`，共享版本已经提供了「是否删除数据」的选项，字段名 `wizard_delete_data`。
+
+**字段类型**：`text`（短文本/端口/路径）、`password`（密钥，不回显）、`radio`、`checkbox`、`select`（长列表）、`switch`（布尔）、`tips`（只读提示，用 `helpText`）。带选项的类型用 `options: [{label, value}]`。
+
+**校验规则**：字段里加 `rules: [{required: true, message: "..."}]`，还支持 `min` / `max` / `len` / `pattern`（正则）。密钥类用 `password` 且不要写进日志；脚本使用向导值前应再次校验。
+
+自定义字段建议加 `wizard_` 前缀，且不要用 `TRIM_` 前缀（系统保留）；字段名发布后应保持稳定，改名会改变环境变量名。
 
 ---
 
