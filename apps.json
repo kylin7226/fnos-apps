@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T10:40:28Z",
+  "generated_at": "2026-12-11T10:40:59Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -34,8 +34,8 @@
       "display_name": "Syncthing",
       "description": "开源的点对点文件同步工具，多设备间加密同步，无需中心服务器。",
       "version": "2.2.0",
-      "fpk_version": "2.2.0-r1",
-      "release_tag": "syncthing/v2.2.0-r1",
+      "fpk_version": "2.2.0-r2",
+      "release_tag": "syncthing/v2.2.0-r2",
       "service_port": 8384,
       "homepage_url": "https://syncthing.net",
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/syncthing/fnos/ICON_256.PNG",
@@ -43,7 +43,7 @@
         "x86",
         "arm"
       ],
-      "updated_at": "2026-12-11T07:04:51Z",
+      "updated_at": "2026-12-11T10:40:56Z",
       "download_count": 0,
       "app_type": "native",
       "category": "download"
@@ -55,8 +55,8 @@
       "display_name": "Vaultwarden",
       "description": "轻量级 Bitwarden 兼容密码管理服务端，Rust 编写，资源占用低，支持自托管密码库。",
       "version": "1.37.5",
-      "fpk_version": "1.37.5-r1",
-      "release_tag": "vaultwarden/v1.37.5-r1",
+      "fpk_version": "1.37.5-r2",
+      "release_tag": "vaultwarden/v1.37.5-r2",
       "service_port": 8880,
       "homepage_url": "https://github.com/dani-garcia/vaultwarden",
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/vaultwarden/fnos/ICON_256.PNG",
@@ -64,7 +64,7 @@
         "x86",
         "arm"
       ],
-      "updated_at": "2026-12-11T07:04:34Z",
+      "updated_at": "2026-12-11T10:40:48Z",
       "download_count": 0,
       "app_type": "docker",
       "category": "system"
