@@ -164,6 +164,15 @@ def store_version(tag_version: str, transform: str) -> str:
     上游遇到这些版本是「打包失败、不发布」，所以这里也必须拒绝——
     否则 moo.json 会列出一个根本不存在安装包的版本。
     """
+    if transform == "strict_semver":
+        # 上游只发 X.Y.Z（如 TrackFerry），版本号原样使用，但仍要拦住预发布后缀。
+        # 上游哪天打了 v1.22.0-rc1 这类 tag，原样写进 moo.json 就会与包内
+        # manifest 的 version 不一致——飞牛商店判升级以 manifest 为准，会判不出来。
+        if not re.fullmatch(r"\d+\.\d+\.\d+", tag_version):
+            raise ValueError(
+                f"版本 {tag_version} 不是 X.Y.Z 形式，与包内 manifest 的版本格式不符"
+            )
+        return tag_version
     if transform != "pep440_beta_to_store":
         return tag_version
     m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:b(\d+))?", tag_version)
@@ -218,6 +227,8 @@ def build_external_app(spec: dict) -> dict:
         "categories": spec.get("categories", []),
         "install_type": spec.get("install_type", "package"),
     }
+    if spec.get("service_port"):
+        app["service_port"] = int(spec["service_port"])
     for key in ("author", "homepage", "desc"):
         if not app[key]:
             app.pop(key)

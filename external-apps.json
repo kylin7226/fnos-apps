@@ -31,6 +31,36 @@
           }
         ]
       }
+    },
+    {
+      "slug": "trackferry",
+      "display_name": "TrackFerry",
+      "desc": "小爱点歌，NAS 曲库优先：说一句歌名，先翻本地曲库，没有就去酷我、酷狗、咪咕、网易云找，找到后投到小爱音箱、电视、Chromecast 或 DLNA 音响播放。官方 fnOS 原生包，双架构。",
+      "app_type": "native",
+      "install_type": "package",
+      "platform": ["x86", "arm"],
+      "author": "Madrays",
+      "distributor": "Madrays",
+      "homepage": "https://github.com/madrays/trackferry",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/madrays/trackferry/main/fnos-app/ICON_256.PNG",
+      "categories": ["影音娱乐"],
+      "service_port": 18561,
+      "upstream": {
+        "repo": "madrays/trackferry",
+        "tag_prefix": "v",
+        "version_transform": "strict_semver",
+        "assets": [
+          {
+            "name": "trackferry-{tag_version}-fnos-x86.fpk",
+            "arch": "x86"
+          },
+          {
+            "name": "trackferry-{tag_version}-fnos-arm.fpk",
+            "arch": "arm"
+          }
+        ]
+      }
     }
   ]
 }

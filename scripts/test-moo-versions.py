@@ -42,19 +42,40 @@ CASES = [
     ("v1.0.3", None),
 ]
 
-failed = 0
-for tag, want in CASES:
-    try:
-        got = moo.store_version(tag, TRANSFORM)
-    except ValueError:
-        got = None
-    ok = got == want
-    if not ok:
-        failed += 1
-        print(f"FAIL  {tag}: 期望 {want!r}，实际 {got!r}")
-    else:
-        shown = "拒绝" if want is None else want
-        print(f"OK    {tag} -> {shown}")
+# strict_semver：上游只发 X.Y.Z 的应用（如 TrackFerry），版本原样使用。
+# 预发布后缀必须拒绝——moo.json 的版本要和包内 manifest 逐字一致，
+# 否则飞牛商店以 manifest 为准判升级，会判不出来。
+STRICT_CASES = [
+    ("1.21.0", "1.21.0"),
+    ("1.0.0", "1.0.0"),
+    ("0.9.12", "0.9.12"),
+    ("10.20.30", "10.20.30"),
+    ("1.22.0-rc1", None),
+    ("1.22.0b1", None),
+    ("1.22.0-beta.1", None),
+    ("1.22", None),
+    ("v1.22.0", None),
+]
+
+
+def check(cases, transform, label):
+    bad = 0
+    for tag, want in cases:
+        try:
+            got = moo.store_version(tag, transform)
+        except ValueError:
+            got = None
+        if got != want:
+            bad += 1
+            print(f"FAIL  [{label}] {tag}: 期望 {want!r}，实际 {got!r}")
+        else:
+            shown = "拒绝" if want is None else want
+            print(f"OK    [{label}] {tag} -> {shown}")
+    return bad
+
+
+failed = check(CASES, TRANSFORM, TRANSFORM)
+failed += check(STRICT_CASES, "strict_semver", "strict_semver")
 
 # 无 transform 时原样返回（普通本地应用不受影响）
 assert moo.store_version("1.0.3b11", "") == "1.0.3b11"
@@ -62,4 +83,4 @@ assert moo.store_version("1.0.3b11", "") == "1.0.3b11"
 if failed:
     print(f"\n{failed} 项失败")
     sys.exit(1)
-print(f"\n全部 {len(CASES)} 项通过")
+print(f"\n全部 {len(CASES) + len(STRICT_CASES)} 项通过")

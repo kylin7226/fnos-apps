@@ -53,7 +53,7 @@
 |---------|---------|------|
 | 有配方，许可证兼容（MIT / BSD / Apache） | **移植配方** | `new-app.sh` 建骨架，参考它的 manifest 字段与启动参数，但按我们的 `shared/cmd` 框架独立重写脚本 |
 | 只有成品 `.fpk`，没有配方 | **拆包取原料** | 先 `verify-fpk.sh` 验成品，取出 `app.tgz` 当载荷；照它的 `cmd/service-setup` 重写我们的 `SERVICE_COMMAND`。这条路**没有自动版本跟进** |
-| 上游自己把 fnOS 包做好了（如 `TencentCloud/Octop`） | **登记成品** | 见下一小节 |
+| 上游自己把 fnOS 包做好了（如 `TencentCloud/Octop`、`madrays/trackferry`） | **登记成品** | 见下一小节 |
 
 **不要直接把 `.fpk` 拷进仓库**：`dist/`、`*.fpk` 都在 `.gitignore`，且 CI 会按配方重建覆盖它。
 
@@ -210,18 +210,25 @@ Docker 模式**不需要**写 `cmd/main`，共享框架会识别载荷里的 com
 
 ### 外部应用的商店版本映射（`store_version`）
 
-外部应用的商店版本必须与上游的换算脚本**逐字一致**，否则飞牛商店认为版本没变、老用户升级不了。
-以 Octop 为例，它把 PEP 440 的 beta 编进 patch：`1.0.3b11 → 1.0.311`，正式版 `1.0.3 → 1.0.400`。
+外部应用的商店版本必须与包内 `manifest` 的 `version` **逐字一致**，否则飞牛商店认为版本没变、老用户升级不了。
+目前有两种换算方式，按上游发版习惯选：
+
+| `version_transform` | 适用 | 行为 |
+|---|---|---|
+| `strict_semver` | 上游只发 `X.Y.Z`（如 TrackFerry） | 原样使用，但**拒绝**带预发布后缀的 tag |
+| `pep440_beta_to_store` | 上游用 PEP 440 beta 号（如 Octop） | 把 beta 编进 patch：`1.0.3b11 → 1.0.311`，正式版 `1.0.3 → 1.0.400` |
 
 **不要自作主张放宽规则**——上游拒绝的版本我们也要拒绝：
 
-- 只接受 `X.Y.Z` 与 `X.Y.ZbN`；rc / alpha / dev / post 一律拒绝。上游不会为它们产出安装包，
+- `strict_semver` 下 `1.22.0-rc1` / `1.22.0b1` / `1.22` 一律拒绝：上游真要发预发布版时，
+  包内 manifest 的版本写法可能和我们拼出来的不同，版本一旦对不上，升级判断就错。
+- `pep440_beta_to_store` 只接受 `X.Y.Z` 与 `X.Y.ZbN`；rc / alpha / dev / post 一律拒绝。上游不会为它们产出安装包，
   我们若放行，`moo.json` 就会列出指向不存在文件的版本。
 - beta 序号限 1–99。`1.0.3b100 → 1.0.400` 会和正式版 `1.0.3` **编码撞车**，导致升级判断错乱。
 - 前导零按十进制处理（`1.0.3b08 → 1.0.308`），与上游的 `10#` 等价。
 
-改这里必须跑 `bash scripts/test-moo-versions.py`（17 项，含所有非法形态）。上游若将来改了换算规则，
-测试会提醒我们同步——不要提前"兼容"上游还没发布的格式。
+改这里必须跑 `python3 scripts/test-moo-versions.py`（26 项，覆盖两种换算的合法边界与所有非法形态）。
+上游若将来改了换算规则，测试会提醒我们同步——不要提前"兼容"上游还没发布的格式。
 
 ### 排查「装上了但起不来」
 
@@ -279,7 +286,7 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | 框架 | `bash scripts/test-lifecycle.sh` | ~15s | 生命周期框架本身的行为 |
 | L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、归档安全预检、敏感文件、ELF 架构 |
 | 校验器 | `bash scripts/test-verify-fpk.sh` | ~5s | `verify-fpk.sh` 自己：16 个已知好坏的归档，核对退出码与报告内容 |
-| 版本映射 | `python3 scripts/test-moo-versions.py` | ~1s | 外部应用的商店版本换算：合法边界 + rc/alpha/越界 beta 的拒绝 |
+| 版本映射 | `python3 scripts/test-moo-versions.py` | ~1s | 两种换算（`strict_semver` / `pep440_beta_to_store`）的合法边界，以及 rc/alpha/越界 beta 的拒绝 |
 | L3 全链路 | `bash scripts/build-app.sh <slug>` | 视下载量 | 探版本 → 组装 → 打包 → L2 |
 
 真机验证只能人工：装到 fnOS 上点开、看日志、卸载看数据。

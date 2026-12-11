@@ -25,11 +25,12 @@
 | [Vaultwarden](apps/vaultwarden/) | 8880 | Docker | 轻量级 Bitwarden 兼容密码管理服务端 |
 | [Certimate](apps/certimate/) | 57701 | 原生 | SSL 证书申请、部署与自动续期的可视化编排 |
 | [Octop 本地版](https://github.com/TencentCloud/Octop) | 8089 | 原生（外部） | 腾讯开源的多用户多智能体 AI 助手，安装包由官方发布 |
+| [TrackFerry](https://github.com/madrays/trackferry) | 18561 | 原生（外部） | 小爱点歌，NAS 曲库优先，找不到再查各音乐平台，安装包由官方发布 |
 
-各应用的首次登录方式（含默认账号、端口）见对应应用目录的 README，例如 [Certimate](apps/certimate/README.md)。Octop 由上游维护，使用说明见[官方 fnOS 文档](https://github.com/TencentCloud/Octop/blob/main/fnos/README.md)。
+各应用的首次登录方式（含默认账号、端口）见对应应用目录的 README，例如 [Certimate](apps/certimate/README.md)。Octop 由上游维护，使用说明见[官方 fnOS 文档](https://github.com/TencentCloud/Octop/blob/main/fnos/README.md)；TrackFerry 见[官方仓库](https://github.com/madrays/trackferry)。
 
 - 上表前三项由本仓库构建，完整机器可读清单见 [`apps.json`](apps.json)。
-- Octop 属于**外部应用**：包由官方发布、从官方 Release 直链下载，只在 [`moo.json`](moo.json) 中登记，不在 `apps.json` 中。清单规则见 [`external-apps.json`](external-apps.json)。
+- Octop 与 TrackFerry 属于**外部应用**：包由官方发布、从官方 Release 直链下载，只在 [`moo.json`](moo.json) 中登记，不在 `apps.json` 中。清单规则见 [`external-apps.json`](external-apps.json)。
 
 ## 在 Moo 应用中心里使用
 
