@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-11T07:01:43Z"
+    "updated_at": "2026-12-11T07:02:23Z"
   },
   "apps": {
     "certimate": {
@@ -67,7 +67,29 @@
       "categories": [
         "下载"
       ],
-      "install_type": "package"
+      "install_type": "package",
+      "releases": {
+        "2.2.0": {
+          "updated_at": "2026-12-11T07:02:10Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Syncthing v2.2.0](https://github.com/syncthing/syncthing/releases/tag/v2.2.0)\n- 默认端口: 8384（Web UI），22000（同步协议）\n\n- 首次发布\n- 以非 root 用户运行，数据目录位于应用数据卷\n\n**下载**:\n- [syncthing_2.2.0_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/syncthing/v2.2.0/syncthing_2.2.0_x86.fpk)\n- [syncthing_2.2.0_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/syncthing/v2.2.0/syncthing_2.2.0_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/syncthing/v2.2.0/syncthing_2.2.0_arm.fpk",
+              "size": 13178258,
+              "size_mb": 12.57,
+              "sha256": "1188a422bcdb69c80cec4ac6f7f1f8ad14a0a7af3204ba675df612e469961e43"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/syncthing/v2.2.0/syncthing_2.2.0_x86.fpk",
+              "size": 14395963,
+              "size_mb": 13.73,
+              "sha256": "fdcb0ee05c8f6a139396917dab5d193e43889b972d818f25955152d08dca1c98"
+            }
+          }
+        }
+      },
+      "updated_at": "2026-12-11T07:02:10Z",
+      "first_release_at": "2026-12-11T07:02:10Z"
     },
     "vaultwarden": {
       "display_name": "Vaultwarden",
@@ -86,7 +108,29 @@
       "categories": [
         "开发工具"
       ],
-      "install_type": "package"
+      "install_type": "package",
+      "releases": {
+        "1.37.5": {
+          "updated_at": "2026-12-11T07:02:10Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Vaultwarden 1.37.5](https://github.com/dani-garcia/vaultwarden/releases/tag/1.37.5)\n- 默认端口: 8880\n\n- 首次发布\n- 采用 Docker 模式，数据持久化在应用数据卷\n\n**下载**:\n- [vaultwarden_1.37.5_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/vaultwarden/v1.37.5/vaultwarden_1.37.5_x86.fpk)\n- [vaultwarden_1.37.5_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/vaultwarden/v1.37.5/vaultwarden_1.37.5_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/vaultwarden/v1.37.5/vaultwarden_1.37.5_arm.fpk",
+              "size": 44711,
+              "size_mb": 0.04,
+              "sha256": "907362557a85a5da03c21992ef1d1218dc28b21c85ec0671255bc42d6071b24b"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/vaultwarden/v1.37.5/vaultwarden_1.37.5_x86.fpk",
+              "size": 44707,
+              "size_mb": 0.04,
+              "sha256": "a6848626e56fd7de83aae9d98b0f624f924d7721924df4c4220143159b6f78d8"
+            }
+          }
+        }
+      },
+      "updated_at": "2026-12-11T07:02:10Z",
+      "first_release_at": "2026-12-11T07:02:10Z"
     },
     "octop-native": {
       "display_name": "Octop 本地版",
