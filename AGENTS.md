@@ -44,14 +44,33 @@
 [Moo 应用源协议](https://github.com/Blue-Mink/moo/blob/main/docs/Moo应用源协议.md)：分类只能取它的 13 类固定清单，
 版本号必须与包内 manifest 一致，`releases` 的包直链/sha256 来自 Release 资产。
 
-### 外部应用：登记成品，不重新打包
+### 纳入外部 fpk：先判断走哪条路
 
-有些上游（如 `TencentCloud/Octop`）自己就把 fnOS 的 `.fpk` 做好了，且带完整
-manifest / 生命周期脚本 / 版本映射。这类应用**不要移植配方重打包**——会丢掉上游
-专门处理过的东西（架构绑定的 site-packages、依赖声明、beta 版本号映射）。
-它们登记在根目录的 `external-apps.json`，只写元数据与资产匹配规则；版本、直链、
-sha256、体积由 `generate-moo-json.py` 从上游 Release 自动读取。`update-catalog.yml`
-每天定时刷新以跟进上游发版。外部应用**只进 `moo.json`，不进 `apps.json`**（后者只列本仓库自己打的包）。
+本仓库是「工厂」，别人的 `.fpk` 是「成品」。纳入前先看对方**有没有可复用的构建配方**
+（类似我们的 `apps/<slug>/` + `scripts/apps/<slug>/`），按结果走三条路之一：
+
+| 对方情况 | 走哪条路 | 做法 |
+|---------|---------|------|
+| 有配方，许可证兼容（MIT / BSD / Apache） | **移植配方** | `new-app.sh` 建骨架，参考它的 manifest 字段与启动参数，但按我们的 `shared/cmd` 框架独立重写脚本 |
+| 只有成品 `.fpk`，没有配方 | **拆包取原料** | 先 `verify-fpk.sh` 验成品，取出 `app.tgz` 当载荷；照它的 `cmd/service-setup` 重写我们的 `SERVICE_COMMAND`。这条路**没有自动版本跟进** |
+| 上游自己把 fnOS 包做好了（如 `TencentCloud/Octop`） | **登记成品** | 见下一小节 |
+
+**不要直接把 `.fpk` 拷进仓库**：`dist/`、`*.fpk` 都在 `.gitignore`，且 CI 会按配方重建覆盖它。
+
+**许可证红线**：本项目是 MIT。很多应用库（如 `conversun/fnos-apps`）是 GPL-3.0——
+可以参考 manifest 字段、端口、启动参数这类**事实信息**，但不能复制它的 `cmd/` 脚本与打包器实现。
+复制别人的实现 = 违反许可证。（Certimate 就是照这条从 GPL 项目独立重写过来的。）
+
+### 登记成品：外部应用清单
+
+上游自带 fnOS 包时**不要移植配方重打包**——会丢掉上游专门处理过的东西
+（架构绑定的 site-packages、依赖声明、beta 版本号映射）。这类应用登记在根目录的 `external-apps.json`：
+
+- 清单**只写元数据与资产匹配规则**（repo、tag 前缀、版本换算、包名模板 → 架构）；
+  版本、直链、sha256、体积由 `generate-moo-json.py` 从上游 Release 自动读取，不手填。
+- 外部应用**只进 `moo.json`，不进 `apps.json`**（后者只列本仓库自己打的包）。
+- 从上游 Release **直链下载**，不镜像到自己的 Release（省空间、自动跟进）。
+- `update-catalog.yml` 每天定时刷新以跟进上游发版；push 不会触发，所以定时是必须的。
 
 ### 共享框架是「叠加」不是「继承」
 
@@ -177,6 +196,33 @@ CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/
 
 Docker 模式**不需要**写 `cmd/main`，共享框架会识别载荷里的 compose。
 
+### 纳入一个外部应用（上游自己打好了 .fpk）
+
+先按第 2 节的三条路径判断确认该走「登记成品」路，然后：
+
+1. 在 `external-apps.json` 加一项：slug、显示名、描述、平台、端口、图标直链、分类
+   （分类必须是 Moo 固定的 13 类之一）。
+2. `upstream` 里写 `repo`、`tag_prefix`、`version_transform`、资产文件名模板
+   （用 `{tag_version}` 占位）与「模板 → arch」映射。
+3. 图标直链指向上游仓库的 raw 文件，先确认能访问（如 `curl -I` 返回 200）。
+4. 验证：`python3 scripts/ci/generate-moo-json.py` → `python3 scripts/test-moo-versions.py`。
+5. 提交后 CI 会自动刷新 `moo.json`。
+
+### 外部应用的商店版本映射（`store_version`）
+
+外部应用的商店版本必须与上游的换算脚本**逐字一致**，否则飞牛商店认为版本没变、老用户升级不了。
+以 Octop 为例，它把 PEP 440 的 beta 编进 patch：`1.0.3b11 → 1.0.311`，正式版 `1.0.3 → 1.0.400`。
+
+**不要自作主张放宽规则**——上游拒绝的版本我们也要拒绝：
+
+- 只接受 `X.Y.Z` 与 `X.Y.ZbN`；rc / alpha / dev / post 一律拒绝。上游不会为它们产出安装包，
+  我们若放行，`moo.json` 就会列出指向不存在文件的版本。
+- beta 序号限 1–99。`1.0.3b100 → 1.0.400` 会和正式版 `1.0.3` **编码撞车**，导致升级判断错乱。
+- 前导零按十进制处理（`1.0.3b08 → 1.0.308`），与上游的 `10#` 等价。
+
+改这里必须跑 `bash scripts/test-moo-versions.py`（17 项，含所有非法形态）。上游若将来改了换算规则，
+测试会提醒我们同步——不要提前"兼容"上游还没发布的格式。
+
 ### 排查「装上了但起不来」
 
 按这个顺序，别乱猜：
@@ -233,6 +279,7 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | 框架 | `bash scripts/test-lifecycle.sh` | ~15s | 生命周期框架本身的行为 |
 | L2 产物 | `bash scripts/verify-fpk.sh dist/*.fpk` | ~1s | tar 完整性、必需成员、checksum、文件名自洽、归档安全预检、敏感文件、ELF 架构 |
 | 校验器 | `bash scripts/test-verify-fpk.sh` | ~5s | `verify-fpk.sh` 自己：16 个已知好坏的归档，核对退出码与报告内容 |
+| 版本映射 | `python3 scripts/test-moo-versions.py` | ~1s | 外部应用的商店版本换算：合法边界 + rc/alpha/越界 beta 的拒绝 |
 | L3 全链路 | `bash scripts/build-app.sh <slug>` | 视下载量 | 探版本 → 组装 → 打包 → L2 |
 
 真机验证只能人工：装到 fnOS 上点开、看日志、卸载看数据。
@@ -251,6 +298,9 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | 定时任务重复发版 | 同一版本多个 Release | `gh release list` 有分页上限。用 `git ls-remote --tags` 作为权威来源 |
 | macOS 上 `sed -i` 报错 | 构建脚本挂掉 | BSD sed 要求备份后缀。统一用 `sed -i.bak ... && rm -f *.bak` |
 | 改了 `shared/` 但只重建了部分应用 | 行为不一致 | CI 全量重建逻辑依赖路径匹配，别绕开 |
+| beta 序号越界导致版本撞车 | 老用户收不到升级提示 | `1.0.3b100` 与正式版 `1.0.3` 都编码成 `1.0.400`。`store_version()` 拒绝 100+ |
+| 外部应用版本是 rc / alpha | `moo.json` 出现指向不存在安装包的版本 | 上游对这些版本打包失败、不发布。`store_version()` 拒绝并跳过整个 release |
+| 外部应用改了版本但没刷新目录 | Moo 里看不到新版本 | 外部包在上游发布、push 不触发本仓库，靠 `update-catalog.yml` 的每日定时刷新 |
 
 ---
 
@@ -272,6 +322,9 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 - ❌ 在 `apps/<slug>/fnos/` 里放 README、测试脚本、临时文件——它们都会进安装包
 - ❌ 手动编辑 `apps.json` 或 `moo.json`（分别由 `generate-catalog.sh` 与 `generate-moo-json.py` 生成）
 - ❌ 手动填 `manifest.checksum` 或 `version`
+- ❌ 把外部 `.fpk` 拷贝进仓库或镜像到自己的 Release——登记上游直链即可
+- ❌ 自己发明外部应用的商店版本编码——必须与上游 `store_version.sh` 逐字一致
+- ❌ 复制 GPL 项目（如 `conversun/fnos-apps`）的 `cmd/` 脚本与打包器实现到本 MIT 仓库
 - ❌ 给 Docker 应用写 `cmd/main`（共享框架已覆盖，重复写会引入不一致）
 - ❌ 用 `docker compose` 命令管理容器（平台不这么干）
 - ❌ 提交 `dist/`、`app.tgz`、`*.fpk`
