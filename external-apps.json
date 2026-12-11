@@ -1,0 +1,36 @@
+{
+  "schema_version": "external-apps-v1",
+  "description": "外部应用清单：只登记元数据与包匹配规则。版本、下载直链、sha256、体积由 scripts/ci/generate-moo-json.py 从上游 Release 自动读取，不在这里手填。",
+  "apps": [
+    {
+      "slug": "octop-native",
+      "display_name": "Octop 本地版",
+      "desc": "腾讯开源的自托管 AI 助手平台，单进程提供 Web 控制台、CLI、IM 通道与定时任务，多用户多智能体，数据全部留在本地。此包为不依赖 Docker 的原生版，需飞牛应用商店的 Python 3.12。",
+      "app_type": "native",
+      "install_type": "package",
+      "platform": ["x86", "arm"],
+      "author": "TencentCloud",
+      "distributor": "TencentCloud",
+      "homepage": "https://github.com/TencentCloud/Octop",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/TencentCloud/Octop/main/fnos/native/ICON_256.PNG",
+      "categories": ["AI", "实用效率"],
+      "service_port": 8089,
+      "upstream": {
+        "repo": "TencentCloud/Octop",
+        "tag_prefix": "v",
+        "version_transform": "pep440_beta_to_store",
+        "assets": [
+          {
+            "name": "Octop-fnos-native-amd64-{tag_version}.fpk",
+            "arch": "x86"
+          },
+          {
+            "name": "Octop-fnos-native-arm64-{tag_version}.fpk",
+            "arch": "arm"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,10 @@ name: Update Catalog
 
 on:
   workflow_dispatch:
+  # 外部应用的包在上游发布，push 不会触发本仓库。每天定时刷新一次，
+  # 让 moo.json 跟进上游新版本；无变化时提交步骤会跳过。
+  schedule:
+    - cron: '30 9 * * *'
   push:
     branches: [main]
     paths:
@@ -13,6 +17,7 @@ on:
       - 'scripts/apps/**/meta.env'
       - 'scripts/ci/generate-catalog.sh'
       - 'scripts/ci/generate-moo-json.py'
+      - 'external-apps.json'
 
 permissions:
   contents: write

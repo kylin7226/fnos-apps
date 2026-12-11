@@ -99,8 +99,11 @@ def version_key(tag: str, release_tag_prefix: str) -> tuple:
     return base, rev
 
 
-def fetch_releases() -> list:
-    """拉取本仓库的全部 Release（含资产）。失败时返回空列表，不致命。"""
+def fetch_releases(repo: str = REPO) -> list:
+    """拉取指定仓库的全部 Release（含资产）。失败时返回空列表，不致命。
+
+    外部应用用上游仓库调用它，避免把别家的包误当成我们自己的 Release。
+    """
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN", "")
     headers = {
         "Accept": "application/vnd.github+json",
@@ -109,9 +112,10 @@ def fetch_releases() -> list:
     if token:
         headers["Authorization"] = f"Bearer {token}"
 
+    api = f"https://api.github.com/repos/{repo}"
     releases = []
     for page in range(1, 11):  # 最多 1000 条，足够
-        url = f"{API}/releases?per_page=100&page={page}"
+        url = f"{api}/releases?per_page=100&page={page}"
         req = urllib.request.Request(url, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
@@ -143,6 +147,109 @@ def first_changelog(slug: str) -> str:
         if started:
             buf.append(line)
     return "\n".join(buf).strip()
+
+
+def store_version(tag_version: str, transform: str) -> str:
+    """把上游版本号换算成飞牛应用中心能正确比较的商店版本。
+
+    Octop 用 PEP 440 的 beta 号（1.0.3b11），而飞牛商店只比较 x.y.z 三段，
+    1.0.3b11 与 1.0.3b9 都会被看成 1.0.3，导致无法升级。上游的 store_version.sh
+    把 beta 序号编进 patch：1.0.3b11 -> 1.0.311，1.0.3 -> 1.0.400。
+    这里必须和它保持一致，否则 moo.json 的版本号与包内 manifest 不符。
+    """
+    if transform != "pep440_beta_to_store":
+        return tag_version
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:b(\d+))?", tag_version)
+    if not m:
+        raise ValueError(f"无法按 {transform} 换算版本: {tag_version}")
+    major, minor, patch, beta = m.groups()
+    if beta is None:
+        return f"{major}.{minor}.{int(patch) * 100 + 100}"
+    return f"{major}.{minor}.{int(patch) * 100 + int(beta)}"
+
+
+def load_external_apps() -> dict:
+    """读取外部应用清单。文件不存在时返回空，保持向后兼容。"""
+    path = REPO_ROOT / "external-apps.json"
+    if not path.is_file():
+        return {}
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    return {app["slug"]: app for app in doc.get("apps", [])}
+
+
+def build_external_app(spec: dict) -> dict:
+    """从上游 Release 为一个外部应用生成 moo.json 条目。
+
+    清单只声明匹配规则（仓库、tag 前缀、资产文件名模板、架构映射），
+    版本与包信息全部来自上游 Release 的真实资产，不手填、可自动跟进。
+    """
+    upstream = spec["upstream"]
+    repo = upstream["repo"]
+    prefix = upstream.get("tag_prefix", "v")
+    transform = upstream.get("version_transform", "")
+    assets = upstream["assets"]
+
+    app = {
+        "display_name": spec.get("display_name", spec["slug"]),
+        "app_type": spec.get("app_type", "native"),
+        "platform": spec.get("platform", ["x86", "arm"]),
+        "desc": spec.get("desc", ""),
+        "author": spec.get("author", ""),
+        "distributor": spec.get("distributor", "kylin7226"),
+        "homepage": spec.get("homepage", ""),
+        "license": spec.get("license", "MIT"),
+        "icon_url": spec.get("icon_url", ""),
+        "categories": spec.get("categories", []),
+        "install_type": spec.get("install_type", "package"),
+    }
+    for key in ("author", "homepage", "desc"):
+        if not app[key]:
+            app.pop(key)
+
+    merged = {}
+    for rel in fetch_releases(repo):
+        tag = rel.get("tag_name", "")
+        if not tag.startswith(prefix):
+            continue
+        tag_version = tag[len(prefix):]
+        version = store_version(tag_version, transform)
+        published = rel.get("published_at") or rel.get("created_at") or ""
+
+        packages = {}
+        for rule in assets:
+            expected = rule["name"].format(tag_version=tag_version)
+            for asset in rel.get("assets", []):
+                if asset.get("name", "") != expected:
+                    continue
+                digest = asset.get("digest", "")
+                pkg = {
+                    "download_url": asset.get("browser_download_url", ""),
+                    "size": asset.get("size", 0),
+                    "size_mb": round(asset.get("size", 0) / 1048576, 2),
+                }
+                if digest.startswith("sha256:"):
+                    pkg["sha256"] = digest[len("sha256:"):]
+                packages[rule["arch"]] = pkg
+                break
+        if not packages:
+            continue
+
+        prev = merged.get(version)
+        entry = {
+            "updated_at": published if prev is None or published > prev["updated_at"] else prev["updated_at"],
+            "changelog": (rel.get("body") or "").strip() or (prev["changelog"] if prev else ""),
+            "packages": packages if prev is None else {**prev["packages"], **packages},
+        }
+        merged[version] = entry
+
+    if merged:
+        def sort_key(v):
+            return tuple(int(n) for n in re.findall(r"\d+", v)) or (0,)
+        app["releases"] = {v: merged[v] for v in sorted(merged, key=sort_key, reverse=True)}
+        app["updated_at"] = app["releases"][next(iter(app["releases"]))]["updated_at"]
+    else:
+        print(f"[moo] 警告: {spec['slug']} 在上游 {repo} 未找到匹配的资产", file=sys.stderr)
+    return app
 
 
 def build_app(slug: str, releases: list) -> dict:
@@ -322,6 +429,13 @@ def main():
         if not manifest_path.is_file() or not meta_path.is_file():
             continue
         apps[slug] = build_app(slug, releases)
+
+    # 外部应用：包由上游发布，我们不重新打包，只在 Moo 源里登记直链。
+    for slug, spec in load_external_apps().items():
+        if slug in apps:
+            print(f"[moo] 跳过外部应用 {slug}: 与本地应用同名", file=sys.stderr)
+            continue
+        apps[slug] = build_external_app(spec)
 
     doc = {
         "schema_version": "moo",
