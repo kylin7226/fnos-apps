@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T07:04:17Z",
+  "generated_at": "2026-12-11T07:04:45Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -55,8 +55,8 @@
       "display_name": "Vaultwarden",
       "description": "轻量级 Bitwarden 兼容密码管理服务端，Rust 编写，资源占用低，支持自托管密码库。",
       "version": "1.37.5",
-      "fpk_version": "1.37.5",
-      "release_tag": "vaultwarden/v1.37.5",
+      "fpk_version": "1.37.5-r1",
+      "release_tag": "vaultwarden/v1.37.5-r1",
       "service_port": 8880,
       "homepage_url": "https://github.com/dani-garcia/vaultwarden",
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/vaultwarden/fnos/ICON_256.PNG",
@@ -64,7 +64,7 @@
         "x86",
         "arm"
       ],
-      "updated_at": "2026-12-11T07:02:10Z",
+      "updated_at": "2026-12-11T07:04:34Z",
       "download_count": 0,
       "app_type": "docker",
       "category": "system"
