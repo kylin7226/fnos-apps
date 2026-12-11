@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-11T10:40:59Z",
+  "generated_at": "2026-12-11T10:42:47Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -13,8 +13,8 @@
       "display_name": "Certimate",
       "description": "开源自托管的 SSL 证书管理工具，可视化编排证书的申请、部署与自动续期，支持 70+ 域名服务商与 160+ 部署目标。",
       "version": "0.4.39",
-      "fpk_version": "0.4.39-r3",
-      "release_tag": "certimate/v0.4.39-r3",
+      "fpk_version": "0.4.39-r4",
+      "release_tag": "certimate/v0.4.39-r4",
       "service_port": 57701,
       "homepage_url": "https://github.com/certimate-go/certimate",
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/certimate/fnos/ICON_256.PNG",
@@ -22,7 +22,7 @@
         "x86",
         "arm"
       ],
-      "updated_at": "2026-12-11T07:04:52Z",
+      "updated_at": "2026-12-11T10:41:17Z",
       "download_count": 0,
       "app_type": "native",
       "category": "system"
