@@ -45,14 +45,32 @@ jobs:
         run: python3 scripts/ci/generate-moo-json.py
 
       - name: 提交变更
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          if git diff --quiet -- apps.json moo.json; then
-            echo "目录文件无变化"
-            exit 0
-          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps.json moo.json
-          git commit -m "chore: 更新应用目录 [skip ci]"
-          git push
+
+          # 多个应用同时发版会各自触发一次本 workflow，加上人工 push，
+          # 从 checkout 到 push 之间远端随时可能前进，直接 push 会被拒。
+          # 目录文件是全量生成的，所以不做手工合并：同步到最新后重新生成再推。
+          for attempt in 1 2 3; do
+            if git diff --quiet -- apps.json moo.json; then
+              echo "目录文件无变化"
+              exit 0
+            fi
+            git add apps.json moo.json
+            git commit -q -m "chore: 更新应用目录 [skip ci]"
+            if git push; then
+              echo "已推送"
+              exit 0
+            fi
+            echo "push 被拒（第 ${attempt} 次），同步后重新生成"
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            bash scripts/ci/generate-catalog.sh
+            python3 scripts/ci/generate-moo-json.py
+          done
+          echo "重试 3 次仍无法推送"
+          exit 1
