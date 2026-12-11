@@ -134,6 +134,9 @@ fnOS 直接调 Docker API，不走 `docker compose` CLI：
 
 CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/ci/**` 变动时，会重建**所有**应用。改这些文件前先跑 `scripts/test-lifecycle.sh`。
 
+两个目录生成器（`generate-catalog.sh`、`generate-moo-json.py`）和它的测试已在 `build-apps.yml` 的 `paths` 里排除：
+它们只产出清单，不影响安装包。**别把新加的构建相关脚本也加进这个排除名单**，否则改了打包逻辑不会重建。
+
 ### 3.10 安装包里不能带敏感文件和外来二进制
 
 `apps/<slug>/fnos/` 里的东西会原样进安装包，`app.tgz` 里的东西会被解压到用户设备。因此：

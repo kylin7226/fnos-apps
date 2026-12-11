@@ -13,7 +13,11 @@ on:
       - 'scripts/build-fpk.sh'
       - 'scripts/lib/**'
       - 'scripts/ci/**'
+      # 目录生成器与它的测试只产出清单，不影响任何安装包。
+      # 不排除的话，改一行 moo.json 生成逻辑就会把全部应用重发一遍 -rN。
       - '!scripts/ci/generate-catalog.sh'
+      - '!scripts/ci/generate-moo-json.py'
+      - '!scripts/test-moo-versions.py'
       - '!**/*.md'
   schedule:
     # 每天 08:00 UTC（北京时间 16:00）检查所有应用的上游版本
