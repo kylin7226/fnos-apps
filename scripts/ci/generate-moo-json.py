@@ -155,17 +155,33 @@ def store_version(tag_version: str, transform: str) -> str:
     Octop 用 PEP 440 的 beta 号（1.0.3b11），而飞牛商店只比较 x.y.z 三段，
     1.0.3b11 与 1.0.3b9 都会被看成 1.0.3，导致无法升级。上游的 store_version.sh
     把 beta 序号编进 patch：1.0.3b11 -> 1.0.311，1.0.3 -> 1.0.400。
-    这里必须和它保持一致，否则 moo.json 的版本号与包内 manifest 不符。
+    这里必须与上游逐字一致，否则 moo.json 的版本号与包内 manifest 不符。
+
+    严格对齐上游的拒绝规则（不能自作主张放宽）：
+      - 只接受 X.Y.Z 或 X.Y.ZbN，rc/alpha/dev/post 等一律拒绝；
+      - beta 序号必须在 1-99，否则会与正式版 +100 的编码撞车
+        （1.0.3b100 -> 1.0.400 == 1.0.3 正式版）。
+    上游遇到这些版本是「打包失败、不发布」，所以这里也必须拒绝——
+    否则 moo.json 会列出一个根本不存在安装包的版本。
     """
     if transform != "pep440_beta_to_store":
         return tag_version
     m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:b(\d+))?", tag_version)
     if not m:
-        raise ValueError(f"无法按 {transform} 换算版本: {tag_version}")
+        raise ValueError(
+            f"版本 {tag_version} 不符合上游打包规则（仅接受 X.Y.Z 或 X.Y.ZbN，"
+            f"rc/alpha/dev/post 会被上游拒绝，不会产出安装包）"
+        )
     major, minor, patch, beta = m.groups()
     if beta is None:
         return f"{major}.{minor}.{int(patch) * 100 + 100}"
-    return f"{major}.{minor}.{int(patch) * 100 + int(beta)}"
+    num = int(beta)  # 与上游 10# 等价：前导零按十进制解析
+    if num < 1 or num > 99:
+        raise ValueError(
+            f"版本 {tag_version} 的 beta 序号 {num} 超出 1-99，"
+            f"会与正式版编码撞车（上游同样拒绝）"
+        )
+    return f"{major}.{minor}.{int(patch) * 100 + num}"
 
 
 def load_external_apps() -> dict:
@@ -212,7 +228,13 @@ def build_external_app(spec: dict) -> dict:
         if not tag.startswith(prefix):
             continue
         tag_version = tag[len(prefix):]
-        version = store_version(tag_version, transform)
+        # 上游不会为非法版本产出安装包（见 store_version 的说明）。
+        # 这里跳过整个 release，避免 moo.json 出现指向不存在文件的版本。
+        try:
+            version = store_version(tag_version, transform)
+        except ValueError as exc:
+            print(f"[moo] 跳过 {repo} 的 {tag}: {exc}", file=sys.stderr)
+            continue
         published = rel.get("published_at") or rel.get("created_at") or ""
 
         packages = {}

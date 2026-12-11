@@ -11,6 +11,7 @@ on:
       - 'apps/**'
       - 'shared/**'
       - 'scripts/**'
+      - 'external-apps.json'
   workflow_dispatch:
 
 permissions:
@@ -42,6 +43,16 @@ jobs:
 
       - name: 产物校验器回归测试
         run: bash scripts/test-verify-fpk.sh
+
+  # 外部应用的商店版本映射必须与上游一致：非法版本（rc/alpha/beta 超范围）
+  # 上游根本不会产出安装包，映射错了会让 moo.json 指向不存在的版本。
+  moo-version-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 版本映射回归测试
+        run: python3 scripts/test-moo-versions.py
 
   script-syntax:
     runs-on: ubuntu-latest
