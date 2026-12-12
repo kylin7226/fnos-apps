@@ -128,7 +128,9 @@ fnOS 直接调 Docker API，不走 `docker compose` CLI：
 
 `manifest.service_port` = `ui/config` 的 `port` = `<slug>.sc` 的 `src.ports`。
 
-`static-check.sh` 会比对前两处与 `.sc`。
+前两者必须是**同一个固定数字**，`static-check.sh` 会比对。`.sc` 可以多声明端口——应用暴露第二个端口时（如 `agent2api` 的 API 网关 63065），额外端口只进 `.sc`，`static-check.sh` 会给一条提示让人确认。
+
+**不要用 `${wizard_xxx}` 做端口。** 官方文档说 `service_port` 和 `ui/config` 的 `port` 支持向导变量，实测不替换：安装包里带的就是字面量，结果是 `service_port` 解析失败（服务起不来）+ `ui/config` 的 `port` 非法（桌面图标不生成）。端口一律写死。
 
 ### 3.9 改动 `shared/` 会触发全量重建
 
@@ -311,6 +313,9 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | beta 序号越界导致版本撞车 | 老用户收不到升级提示 | `1.0.3b100` 与正式版 `1.0.3` 都编码成 `1.0.400`。`store_version()` 拒绝 100+ |
 | 外部应用版本是 rc / alpha | `moo.json` 出现指向不存在安装包的版本 | 上游对这些版本打包失败、不发布。`store_version()` 拒绝并跳过整个 release |
 | 外部应用改了版本但没刷新目录 | Moo 里看不到新版本 | 外部包在上游发布、push 不触发本仓库，靠 `update-catalog.yml` 的每日定时刷新 |
+| 端口写成 `${wizard_xxx}` | 装完服务起不来 + 桌面没图标 | fnOS 不替换 `service_port` / `ui/config` 里的向导变量，包里带的是字面量。端口写固定数字（见 3.8） |
+| 原生应用数据目录用了上游默认值 | 卸载后账号密钥全丢 | 上游默认常是 `/var/lib/<app>` 或 `$HOME/.<app>`，不在 `TRIM_PKGVAR` 里。启动包装必须显式指到 `${TRIM_PKGVAR}/data` |
+| 上游面板自带「一键更新」 | 点了报错 | 它走 `systemctl` 或改写程序目录，fnOS 不归 systemd 管。启动包装里关掉（`agent2api` 用 `AGENT2API_SELF_UPDATE=0` + `AGENT2API_SYSTEMD_UPDATE=0`） |
 
 ---
 

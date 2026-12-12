@@ -5,7 +5,7 @@
             "desc": "AI 路由网关",
             "icon": "images/{0}.png",
             "type": "url",
-            "port": "${wizard_panel_port}",
+            "port": "3066",
             "protocol": "http",
             "url": "/",
             "allUsers": true

@@ -155,22 +155,33 @@ check_app() {
     local sc
     sc="$(ls "${fnos}"/*.sc 2>/dev/null | head -1)"
     if [ -n "${sc}" ]; then
-        local scports item
+        local scports item found_main=0
         scports="$(sed -n 's/^src\.ports="\([^"]*\)".*/\1/p' "${sc}" | head -1)"
         if [ -n "${scports}" ]; then
+            # .sc 是防火墙规则，理应覆盖应用真实监听的全部端口；manifest.service_port
+            # 是「主端口」（桌面入口与启动前端口检查用它），只有一个。
+            # 所以两个方向的要求不同：
+            #   - service_port 必须出现在 .sc 里 —— 主端口没放行就是装完打不开
+            #   - .sc 可以多声明端口（如面板与 API 分端口），多出来的只提示不拦
+            # 曾经的写法是「.sc 每个端口都必须在 service_port 里」，那等于禁止
+            # 一个应用暴露第二个端口，逼得人把 service_port 写成逗号列表——
+            # 而逗号列表要求 os_min_version ≥ 1.2.1200，老系统上装都装不了。
             for item in ${scports//,/ }; do
                 item="${item%%/*}"
                 case ",${port}," in
-                    *",${item},"*) ;;
+                    *",${item},"*) found_main=1 ;;
                     *)
                         if [ "${has_var}" -eq 1 ]; then
                             warn "$(basename "${sc}") 的端口 ${item} 与含向导变量的 service_port 无法静态比对，请人工确认"
                         else
-                            bad "$(basename "${sc}") 的端口 (${item}) 不在 manifest.service_port (${port}) 里"
+                            warn "$(basename "${sc}") 多声明了端口 ${item}（不在 manifest.service_port 里），确认这是应用真实监听的端口"
                         fi
                         ;;
                 esac
             done
+            if [ "${has_var}" -eq 0 ] && [ "${found_main}" -eq 0 ]; then
+                bad "$(basename "${sc}") 里没有 manifest.service_port (${port})，主端口没放行，装完打不开"
+            fi
         fi
     else
         warn "没有 *.sc 防火墙规则文件"

@@ -50,7 +50,11 @@ ICON_256.PNG       256×256 应用图标
 | `platform` | `x86` | `x86` / `arm` / `all`。**不支持多值**，双架构靠打两个包 |
 | `checkport` | `true` | 设为 `false` 时不检查端口占用；Docker 应用应保持 `true`，由系统在启动前检测映射端口 |
 
-**多端口与向导变量**（fnOS ≥ 1.2.1200）：`service_port` 支持逗号分隔的多个端口，以及 `${wizard_xxx}` 向导变量，如 `service_port=${wizard_http_port},${wizard_https_port}`。系统会检查全部端口，任一被占用就无法启动。使用此能力时必须同时声明 `os_min_version=1.2.1200`。本仓库的构建脚本目前按单端口设计，多端口应用需单独处理。
+**多端口与向导变量**（fnOS ≥ 1.2.1200）：官方文档写的是 `service_port` 支持逗号分隔的多个端口，以及 `${wizard_xxx}` 向导变量，如 `service_port=${wizard_http_port},${wizard_https_port}`，并要求同时声明 `os_min_version=1.2.1200`。
+
+**但本仓库实测不支持**：`agent2api` 曾在 `service_port` 与 `ui/config` 的 `port` 里用 `${wizard_panel_port}`，打出来的包里带的就是字面量（`tar -xzOf x.fpk manifest` 可见），fnOS 没有替换。后果是服务起不来、桌面图标不生成。
+
+因此本仓库的约定是：**`service_port` 只放一个固定数字**（主端口，桌面入口与启动前端口检查都用它），应用额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`。参考 `apps/agent2api/`。
 | `install_type` | 空 | 空 = 用户选存储位置；`root` = 装到系统分区 |
 | `install_dep_apps` | — | 依赖应用，格式 `app1>2.2.2:app2`，只支持一层 |
 | `desktop_uidir` | `ui` | 桌面入口目录 |
@@ -235,7 +239,7 @@ export PATH="/opt/myapp/bin:${PATH}"
 - 键名必须等于 manifest 的 `desktop_applaunchname`；入口 ID 建议用 `<appname>.<用途>` 前缀，可注册多个入口
 - `icon` 里的 `{0}` 由系统按尺寸替换，`images/64.png` 与 `images/256.png` 都要有
 - `type` 取 `iframe`（在 fnOS 桌面窗口内打开）或 `url`（在浏览器标签页打开）
-- `port` 与 `url` 支持 `${wizard_xxx}` 向导变量；`protocol` 可留空由系统自适应
+- `port` 与 `url` 官方文档说支持 `${wizard_xxx}` 向导变量，但**实测不被替换**（`agent2api` 踩过：包里带的是字面量，桌面入口直接不生成）。`port` 一律填固定数字
 - `allUsers: true` 允许非管理员访问；仅管理员入口用 `allUsers: false` + `control.accessPerm: readonly`
 - 其它可选字段：`fileTypes` + `noDisplay`（注册文件打开方式）、`control.accessPerm`（`editable`/`readonly`/`hidden`）
 - `feature.app`：飞牛 App ≥ 1.36.0 的 WebUI 容器样式（`navigationStyle`/`navigationBarTextStyle`/`backgroundColor`/`pageOrientation` 等），桌面端忽略。颜色值不带 `#`
