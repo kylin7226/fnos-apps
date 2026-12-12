@@ -2,5 +2,7 @@
 title="Agent2API"
 desc="Agent2API local AI gateway"
 port_forward="yes"
-src.ports="63065/tcp"
-dst.ports="63065/tcp"
+; 3066 = 管理面板默认端口（安装时可在向导里改，改了这里要同步改）
+; 63065 = API 网关端口，固定
+src.ports="3066/tcp,63065/tcp"
+dst.ports="3066/tcp,63065/tcp"

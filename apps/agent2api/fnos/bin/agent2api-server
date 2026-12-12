@@ -1,7 +1,11 @@
 #!/bin/sh
 # Agent2API 启动包装。
 #
-# 三件事必须在启动前定好，否则会出事故：
+# 两个端口，别混：
+#   - 管理面板端口 = 安装向导里选的值（默认 3066），桌面图标走这个
+#   - API 网关端口 = 固定 63065，客户端 base_url 填 http://飞牛IP:63065/v1
+#
+# 其余三件事也必须在启动前定好，否则会出事故：
 #   1. AGENT2API_HOST 默认只监听 127.0.0.1，桌面入口和局域网都点不进来
 #   2. AGENT2API_PROXY_HOME 不传的话数据库会建在 $HOME/.agent2api，
 #      卸载时 target/ 被删，用户配好的账号和网关密钥全丢
@@ -10,13 +14,24 @@ set -e
 
 APP_DIR="${TRIM_APPDEST}"
 DATA_DIR="${1:-${TRIM_PKGVAR}}"
-PORT="${TRIM_SERVICE_PORT:-63065}"
+API_PORT=63065
+
+# 安装时把向导选的端口写进了 panel_port；启动阶段未必还能拿到 wizard_* 变量，
+# 所以先读文件，读不到再退回变量和默认值。
+PANEL_PORT="$(cat "${DATA_DIR}/panel_port" 2>/dev/null || true)"
+[ -n "${PANEL_PORT}" ] || PANEL_PORT="${wizard_panel_port:-3066}"
+
+if [ "${PANEL_PORT}" = "${API_PORT}" ]; then
+    echo "[agent2api] 面板端口与 API 端口同为 ${API_PORT}，两个监听会抢同一个端口。请改面板端口后重启。" >&2
+    exit 1
+fi
 
 export HOME="${DATA_DIR}"
 export TZ="${TZ:-Asia/Shanghai}"
 
 export AGENT2API_HOST="0.0.0.0"
-export AGENT2API_PROXY_PORT="${PORT}"
+export AGENT2API_PROXY_PORT="${API_PORT}"
+export AGENT2API_PANEL_PORT="${PANEL_PORT}"
 export AGENT2API_PROXY_HOME="${DATA_DIR}/data"
 export AGENT2API_UI_DIR="${APP_DIR}/ui"
 # 登录验证码依赖外部服务，NAS 上多半出不来图，关掉免得登不进去

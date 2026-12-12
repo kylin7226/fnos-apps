@@ -80,7 +80,17 @@ check_app() {
     [ "${appname}" = "${slug}" ] || bad "manifest.appname (${appname}) 与目录名 (${slug}) 不一致"
     echo "${version}" | grep -qE '^[0-9]+(\.[0-9]+)*([-+][0-9A-Za-z.-]+)?$' \
         || bad "version 格式非法: ${version}（应形如 1.2.3）"
-    echo "${port}" | grep -qE '^[0-9]+$' || bad "service_port 必须是数字: ${port}"
+    # service_port 支持逗号分隔的多端口，以及 ${wizard_xxx} 向导变量（fnOS ≥ 1.2.1200）。
+    # 逐项校验：数字照旧；变量必须严格写成 ${wizard_xxx}；其它一律报错。
+    local p
+    IFS=',' read -r -a _ports <<< "${port}"
+    for p in "${_ports[@]}"; do
+        case "${p}" in
+            '${wizard_'*'}') ;;
+            [0-9]*) echo "${p}" | grep -qE '^[0-9]+$' || bad "service_port 含非法端口: ${p}" ;;
+            *) bad "service_port 必须是数字或以 \${wizard_xxx} 引用向导变量: ${p}" ;;
+        esac
+    done
     case "${platform}" in
         x86|arm|all) ;;
         "") bad "manifest 缺少 platform" ;;
@@ -125,21 +135,42 @@ check_app() {
             || bad "ui/config 中找不到 desktop_applaunchname 声明的入口: ${launch}"
     fi
 
-    # --- 端口一致性：manifest / ui/config / .sc 三处必须一致 ---
+    # --- 端口一致性：manifest / ui/config / .sc 三处必须对得上 ---
+    # manifest 允许「多端口 + 向导变量」，所以比对从「相等」改成「属于这个集合」；
+    # 含向导变量时实际端口要到安装时才确定，退化成提示让人工确认。
+    local has_var=0
+    case "${port}" in *'${wizard_'*) has_var=1 ;; esac
+
     local ui_port
     if [ -f "${fnos}/ui/config" ]; then
-        ui_port="$(sed -n 's/.*"port"[[:space:]]*:[[:space:]]*"\([0-9]*\)".*/\1/p' "${fnos}/ui/config" | head -1)"
-        [ -n "${ui_port}" ] && [ "${ui_port}" != "${port}" ] \
-            && bad "ui/config 的 port (${ui_port}) 与 manifest.service_port (${port}) 不一致"
+        ui_port="$(sed -n 's/.*"port"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${fnos}/ui/config" | head -1)"
+        if [ -n "${ui_port}" ]; then
+            case ",${port}," in
+                *",${ui_port},"*) ;;
+                *) bad "ui/config 的 port (${ui_port}) 不在 manifest.service_port (${port}) 里" ;;
+            esac
+        fi
     fi
 
     local sc
     sc="$(ls "${fnos}"/*.sc 2>/dev/null | head -1)"
     if [ -n "${sc}" ]; then
-        local scport
-        scport="$(sed -n 's/^src\.ports="\([0-9]*\).*/\1/p' "${sc}" | head -1)"
-        if [ -n "${scport}" ] && [ "${scport}" != "${port}" ]; then
-            bad "$(basename "${sc}") 的端口 (${scport}) 与 manifest.service_port (${port}) 不一致"
+        local scports item
+        scports="$(sed -n 's/^src\.ports="\([^"]*\)".*/\1/p' "${sc}" | head -1)"
+        if [ -n "${scports}" ]; then
+            for item in ${scports//,/ }; do
+                item="${item%%/*}"
+                case ",${port}," in
+                    *",${item},"*) ;;
+                    *)
+                        if [ "${has_var}" -eq 1 ]; then
+                            warn "$(basename "${sc}") 的端口 ${item} 与含向导变量的 service_port 无法静态比对，请人工确认"
+                        else
+                            bad "$(basename "${sc}") 的端口 (${item}) 不在 manifest.service_port (${port}) 里"
+                        fi
+                        ;;
+                esac
+            done
         fi
     else
         warn "没有 *.sc 防火墙规则文件"

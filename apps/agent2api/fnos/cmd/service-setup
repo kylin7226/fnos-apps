@@ -8,6 +8,13 @@ SVC_CWD="${TRIM_PKGVAR}"
 # 首次启动要初始化数据库、建管理员账号，比普通静态服务慢一些
 SVC_WAIT_TIMEOUT=60
 
+# 面板端口是安装时选的，必须落盘：启动阶段不保证还能拿到 wizard_* 变量，
+# 而桌面入口按安装时那个端口跳转，两边对不上就打不开面板。
+service_postinst() {
+    local p="${wizard_panel_port:-3066}"
+    printf '%s\n' "${p}" > "${TRIM_PKGVAR}/panel_port" 2>/dev/null || true
+}
+
 # 兜底清理：PID 文件没能覆盖派生进程时，按精确进程名补刀。
 # 必须用 -x，否则 pkill -f agent2api 会误杀命令行里带 "agent2api" 字样的
 # 应用中心进程（appcenter-cli 等）。

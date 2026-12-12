@@ -51,17 +51,20 @@ scripts/apps/<slug>/
 
 ## 3. 端口分配
 
-一个应用只占一个对外端口（`manifest.service_port`）。新应用**必须**先在下面的表里登记，避免撞车。
+一个应用通常只占一个对外端口（`manifest.service_port`）。新应用**必须**先在下面的表里登记，避免撞车。
 
 | 端口 | 应用 | 端口 | 应用 |
 |------|------|------|------|
 | 8384 | syncthing | 8880 | vaultwarden |
-| 57701 | certimate | 63065 | agent2api |
+| 57701 | certimate | 63065 | agent2api（API 网关） |
+| 3066 | agent2api（面板，向导可改） | | |
 
 规则：
 
 - 优先用上游默认端口；与已有应用冲突时，在 10000–10999 区间取一个空闲端口
-- 例外：`agent2api` 有意选 63065（上游 3065 段位太靠前，容易与系统服务挤在一起，也不好记）
+- 例外：`agent2api` 的 API 网关有意选 63065（上游主端口 3065 段位太靠前，容易与系统服务挤在一起，也不好记）
+- **一个应用可以有多个端口**：`manifest.service_port` 支持逗号分隔，也支持 `${wizard_xxx}` 向导变量（需 `os_min_version=1.2.1200`）。
+  `agent2api` 就是「面板端口走向导、API 端口固定」的例子；`.sc` 里的端口要逐个写全，`ui/config` 的 `port` 填桌面入口该走的那一个
 - 容器内部端口写在 compose 里，宿主机端口一律用 `${TRIM_SERVICE_PORT}`
 - `checkport: false` 只用于确实不监听端口的应用（如纯后台服务）
 
