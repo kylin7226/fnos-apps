@@ -1,11 +1,32 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T02:42:53Z",
+  "generated_at": "2026-12-12T13:11:22Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
   },
   "apps": [
+    {
+      "slug": "agent2api",
+      "appname": "agent2api",
+      "file_prefix": "agent2api",
+      "display_name": "Agent2API",
+      "description": "本地 AI 路由网关：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。本包端口固定为 63065（上游默认 3065），装好后在浏览器打开 http://飞牛IP:63065 即可进入面板。",
+      "version": "0.0.0",
+      "fpk_version": "0.0.0",
+      "release_tag": "agent2api/v0.0.0",
+      "service_port": 63065,
+      "homepage_url": "https://github.com/aimod-cc/Agent2API",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/agent2api/fnos/ICON_256.PNG",
+      "platforms": [
+        "x86",
+        "arm"
+      ],
+      "updated_at": "",
+      "download_count": 0,
+      "app_type": "native",
+      "category": "ai"
+    },
     {
       "slug": "certimate",
       "appname": "certimate",
