@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.6.8-r7
+
+- **两个端口都进配置界面**：安装引导（`wizard/install`）与应用中心「设置」（`wizard/config`）
+  各提供两个输入框——管理面板端口（默认 3065，字段 `port`）与 API 端口（默认 63065，字段 `api_port`）
+- 启动包装按向导变量取值：`AGENT2API_PANEL_PORT=${port}`、`AGENT2API_PROXY_PORT=${api_port}`，
+  取不到时回退 3065 / 63065
+- 其余与 r6 一致：`manifest.service_port=3065` + `checkport=false`、`ui/config` 的 `port=${port}`、
+  `.sc` 声明 `3065/tcp,63065/tcp`
+
 ## 3.6.8-r6
 
 - **双端口**（照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 `fnpack/Agent2API` 模板）：

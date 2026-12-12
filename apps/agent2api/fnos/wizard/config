@@ -14,6 +14,19 @@
         ],
         "options": [],
         "initValue": "3065"
+      },
+      {
+        "type": "text",
+        "field": "api_port",
+        "label": "API 端口",
+        "rules": [
+          {
+            "required": true,
+            "message": "请输入端口号"
+          }
+        ],
+        "options": [],
+        "initValue": "63065"
       }
     ]
   }
