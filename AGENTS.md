@@ -124,21 +124,18 @@ fnOS 直接调 Docker API，不走 `docker compose` CLI：
 
 它是系统内的唯一标识。改了等于换一个应用，老用户无法升级。
 
-### 3.8 端口：`service_port` 写死，`ui/config` 可以跟向导走
+### 3.8 端口一律写固定数字
 
-三处端口的关系：
+三处端口：`manifest.service_port` = `ui/config` 的 `port` = `<slug>.sc` 的 `src.ports`，都写同一个固定数字。`static-check.sh` 会比对。
 
-| 位置 | 写什么 |
-|------|--------|
-| `manifest.service_port` | **一个固定数字**（应用的主端口 / 默认端口）。系统拿它做启动前端口占用检查，必须是纯数字 |
-| `ui/config` 的 `port` | 固定数字，**或** `${wizard_xxx}`（桌面入口跟安装向导里选的值走） |
-| `<slug>.sc` 的 `src.ports`/`dst.ports` | 固定数字，把应用真实监听的端口都列上；**不支持变量** |
+**不要用 `${wizard_xxx}` 让用户在安装向导里选端口。** 试过三次，三次都翻车（`agent2api`）：
 
-**绝不能往 `manifest.service_port` 里写 `${wizard_xxx}` 或逗号列表**：`agent2api` 试过 `service_port = ${wizard_panel_port},63065`，装完服务直接起不来——端口检查解析不了这个值。
+| 写法 | 后果 |
+|------|------|
+| `service_port = ${wizard_x},63065` | 这个字段只认纯数字，系统拿它做启动前端口占用检查，解析失败 → **服务起不来** |
+| `ui/config` 的 `port = ${wizard_x}` | 部分设备上不被替换 → `port` 非法 → **桌面图标不生成** |
 
-要做「安装时可改端口」的应用，照 `langbot-app/LangBot` 的 `packaging/fnos/` 抄：`service_port` 填默认端口，`ui/config` 的 `port` 填 `${wizard_xxx}`，`service_postinst` 里把向导值落盘给启动脚本读（启动阶段不保证还有 `wizard_*` 变量）。
-
-`ui/config` 引用的向导字段**必须**在 `wizard/` 里定义过，否则不会有任何报错，桌面图标直接不生成。`static-check.sh` 会校验字段名。`.sc` 多声明端口只会给提示，因为应用暴露第二个端口是合法的（如 `agent2api` 的 API 63065）。
+需要「安装时可配」的端口，别在端口上做文章。要暴露第二个监听端口时，把它写进 `.sc` 的 `src.ports`/`dst.ports`（`.sc` 多声明端口只给提示，不拦——应用监听多个端口是合法的）。
 
 ### 3.9 改动 `shared/` 会触发全量重建
 
@@ -184,6 +181,7 @@ CI 检测到 `shared/**`、`scripts/build-fpk.sh`、`scripts/lib/**`、`scripts/
 | Moo 应用源生成 | `scripts/ci/generate-moo-json.py` |
 | 外部应用清单（只登记不打包） | `external-apps.json` |
 | CI 触发与矩阵 | `.github/workflows/build-apps.yml` |
+| 单应用二进制能不能跑（手动触发，在 Ubuntu 里实测） | `.github/workflows/debug-agent2api.yml` |
 | 单应用发布流水线 | `.github/workflows/reusable-build-app.yml` |
 
 平台契约（manifest 字段、环境变量、钩子表、目录布局）见 [`docs/fnos-platform.md`](docs/fnos-platform.md)。**改 manifest 或 cmd 脚本前先查它。**
@@ -321,8 +319,8 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | beta 序号越界导致版本撞车 | 老用户收不到升级提示 | `1.0.3b100` 与正式版 `1.0.3` 都编码成 `1.0.400`。`store_version()` 拒绝 100+ |
 | 外部应用版本是 rc / alpha | `moo.json` 出现指向不存在安装包的版本 | 上游对这些版本打包失败、不发布。`store_version()` 拒绝并跳过整个 release |
 | 外部应用改了版本但没刷新目录 | Moo 里看不到新版本 | 外部包在上游发布、push 不触发本仓库，靠 `update-catalog.yml` 的每日定时刷新 |
-| 往 `manifest.service_port` 里写 `${wizard_xxx}` | 装完服务起不来 | 端口检查只认纯数字，解析不了变量。`ui/config` 的 `port` 可以写变量，`service_port` 不行（见 3.8） |
-| `ui/config` 引用了没定义的向导字段 | 装完桌面没图标，且没有任何报错 | 字段名对不上就替换不出值，`port` 非法 → 入口被丢弃。`static-check.sh` 会比对 `wizard/` 里的 `field` |
+| 往 `manifest.service_port` 里写 `${wizard_xxx}` | 装完服务起不来 | 端口检查只认纯数字，解析不了变量（见 3.8） |
+| `ui/config` 的 `port` 写 `${wizard_xxx}` | 向导能弹出，但装完桌面没图标 | 部分设备上不替换，`port` 非法 → 入口被静默丢弃。字段名写错也是同样症状 |
 | 原生应用数据目录用了上游默认值 | 卸载后账号密钥全丢 | 上游默认常是 `/var/lib/<app>` 或 `$HOME/.<app>`，不在 `TRIM_PKGVAR` 里。启动包装必须显式指到 `${TRIM_PKGVAR}/data` |
 | 上游面板自带「一键更新」 | 点了报错 | 它走 `systemctl` 或改写程序目录，fnOS 不归 systemd 管。启动包装里关掉（`agent2api` 用 `AGENT2API_SELF_UPDATE=0` + `AGENT2API_SYSTEMD_UPDATE=0`） |
 

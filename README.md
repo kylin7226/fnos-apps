@@ -24,7 +24,7 @@
 | [Syncthing](apps/syncthing/) | 8384 | 原生 | 点对点文件同步，多设备加密同步 |
 | [Vaultwarden](apps/vaultwarden/) | 8880 | Docker | 轻量级 Bitwarden 兼容密码管理服务端 |
 | [Certimate](apps/certimate/) | 57701 | 原生 | SSL 证书申请、部署与自动续期的可视化编排 |
-| [Agent2API](apps/agent2api/) | 3066 / 63065 | 原生 | 本地 AI 路由网关，复用各家客户端登录态，统一 OpenAI / Anthropic / 生图接口。面板 3066（安装时可改），API 网关 63065 |
+| [Agent2API](apps/agent2api/) | 63065 | 原生 | 本地 AI 路由网关，复用各家客户端登录态，统一 OpenAI / Anthropic / 生图接口。上游默认 3065，本包改为 63065 |
 | [Octop 本地版](https://github.com/TencentCloud/Octop) | 8089 | 原生（外部） | 腾讯开源的多用户多智能体 AI 助手，安装包由官方发布 |
 | [TrackFerry](https://github.com/madrays/trackferry) | 18561 | 原生（外部） | 小爱点歌，NAS 曲库优先，找不到再查各音乐平台，安装包由官方发布 |
 

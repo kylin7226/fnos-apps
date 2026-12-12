@@ -56,18 +56,17 @@ scripts/apps/<slug>/
 | 端口 | 应用 | 端口 | 应用 |
 |------|------|------|------|
 | 8384 | syncthing | 8880 | vaultwarden |
-| 57701 | certimate | 63065 | agent2api（API 网关） |
-| 3066 | agent2api（管理面板，向导可改） | | |
+| 57701 | certimate | 63065 | agent2api |
 
 规则：
 
 - 优先用上游默认端口；与已有应用冲突时，在 10000–10999 区间取一个空闲端口
-- 例外：`agent2api` 的 API 网关有意选 63065（上游主端口 3065 段位太靠前，容易与系统服务挤在一起，也不好记）
-- **一个应用可以有多个端口**：`manifest.service_port` 只放**主端口**（必须是固定数字，桌面入口与启动前端口占用检查用它），
-  额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`。`agent2api` 就是「面板 3066 走 `service_port`、
-  API 63065 只进 `.sc`」的例子
-- **端口能不能在安装时改**：能，但只有 `ui/config` 的 `port` 支持 `${wizard_xxx}`。`manifest.service_port`
-  和 `.sc` 都必须是固定数字（写变量会让端口检查解析失败、服务起不来）。细节见 `AGENTS.md` 3.8
+- 例外：`agent2api` 有意选 63065（上游默认 3065，段位太靠前，容易与系统服务挤在一起，也不好记）
+- **一个应用可以有多个端口**：`manifest.service_port` 只放**主端口**（桌面入口与启动前端口占用检查用它），
+  额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`
+- **端口一律写固定数字，不要用 `${wizard_xxx}`**。`manifest.service_port` 只认纯数字（带变量会让
+  端口检查解析失败、服务起不来）；`ui/config` 的 `port` 写变量在部分设备上也不被替换（桌面图标
+  直接不生成）。需要「安装时配端口」的应用，先在真机验证过再上。细节见 `AGENTS.md` 3.8
 - 容器内部端口写在 compose 里，宿主机端口一律用 `${TRIM_SERVICE_PORT}`
 - `checkport: false` 只用于确实不监听端口的应用（如纯后台服务）
 

@@ -4,5 +4,5 @@
     "expect_status": [200],
     "startup_timeout_seconds": 90,
     "post_install_warmup_seconds": 0,
-    "note": "GET /health 无需鉴权，返回 200 即就绪。首次启动要初始化数据库并创建管理员账号，故给 90 秒。探 API 端口 63065（面板在安装时选的端口，默认 3066，两者分开）。"
+    "note": "GET /health 无需鉴权，返回 200 即就绪。首次启动要初始化数据库并创建管理员账号，故给 90 秒。面板与 API 同端口 63065（已在 Ubuntu 24.04 实测 2 秒就绪）。"
 }

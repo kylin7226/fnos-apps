@@ -1,70 +1,37 @@
 #!/bin/sh
-# Agent2API 启动包装。
+# Agent2API 启动包装：设置环境后 exec 真正的二进制。
 #
-# 两个端口，别混：
-#   - 管理面板端口 = 安装向导里选的（默认 3066），桌面图标走这个
-#   - API 网关端口 = 固定 63065，客户端 base_url 填 http://飞牛IP:63065/v1
+# 只有一个端口 63065，面板和 API 都在上面按路径区分（上游也是这个形态，只是端口是 3065）：
+#   /      → 管理面板
+#   /v1/*  → OpenAI 兼容入口
+#   /m     → 手机版
+#   /health→ 健康检查
 #
-# 面板端口为什么读文件而不是读变量：ui/config 的 ${wizard_panel_port} 由系统在
-# 安装时替换成桌面入口的端口，但启动阶段不保证还有 wizard_* 变量，所以
-# cmd/service-setup 的 service_postinst 把选中的值写进了 ${TRIM_PKGVAR}/panel_port。
-# 两边必须一致，否则图标指向 A 端口、服务监听 B 端口，点开是空页。
+# 刻意和 apps/certimate 的包装脚本保持同构，只做三件事：定环境变量、建数据目录、exec。
+# 不设 AGENT2API_PANEL_PORT —— 那会把面板拆到第二个端口，主端口只剩 /v1，
+# 桌面图标就点不到面板了。
 #
-# 注意 manifest.service_port 必须是固定数字（这里是面板默认端口 3066）：
-# 往 service_port 里写 ${wizard_xxx} 会让端口检查解析失败，服务直接起不来。
-#
-# 其余几件事必须在启动前定好，否则会出事故：
-#   1. AGENT2API_PROXY_HOME 不传的话数据会落到官方默认的 /var/lib/agent2api，
-#      那个路径卸载时不保留，用户配好的账号和网关密钥全丢
-#   2. AGENT2API_UI_DIR 指错的话面板 404（前端静态文件在载荷的 ui/ 下）
-#   3. AGENT2API_SELF_UPDATE 只能给 Docker 用，裸机开了会去改写程序目录
-#   4. 面板上的「更新」按钮走 systemctl，fnOS 不归 systemd 管，必须关掉入口
+# 两个环境变量不能省：
+#   AGENT2API_PROXY_HOME  不传会落到官方默认 /var/lib/agent2api，卸载时被删，
+#                         用户配好的账号和网关密钥全丢
+#   AGENT2API_UI_DIR      前端静态目录，指错面板 404（但 API 还能用）
 set -e
 
-# 从脚本自身位置推程序目录，比只信 TRIM_APPDEST 稳：万一变量没传进来，
-# 至少还能定位到二进制和 ui/。$0 不带斜杠（被 PATH 调用）时才回退到变量。
-case "$0" in
-    */*) APP_DIR="$(cd "$(dirname "$0")/.." && pwd)" ;;
-    *)   APP_DIR="${TRIM_APPDEST}" ;;
-esac
+APP_DIR="${TRIM_APPDEST}"
 DATA_DIR="${1:-${TRIM_PKGVAR}}"
-API_PORT=63065
-
-PANEL_PORT="$(cat "${DATA_DIR}/panel_port" 2>/dev/null || true)"
-[ -n "${PANEL_PORT}" ] || PANEL_PORT="${wizard_panel_port:-3066}"
-case "${PANEL_PORT}" in
-    ''|*[!0-9]*) PANEL_PORT=3066 ;;
-esac
-
-if [ "${PANEL_PORT}" = "${API_PORT}" ]; then
-    echo "[agent2api] 面板端口与 API 端口同为 ${API_PORT}，两个监听会抢同一个端口。请改面板端口后重启。" >&2
-    exit 1
-fi
+PORT="${TRIM_SERVICE_PORT:-63065}"
 
 export HOME="${DATA_DIR}"
 export TZ="${TZ:-Asia/Shanghai}"
 
 export AGENT2API_HOST="0.0.0.0"
-export AGENT2API_PROXY_PORT="${API_PORT}"
-export AGENT2API_PANEL_PORT="${PANEL_PORT}"
+export AGENT2API_PROXY_PORT="${PORT}"
 export AGENT2API_PROXY_HOME="${DATA_DIR}/data"
 export AGENT2API_UI_DIR="${APP_DIR}/ui"
 # 登录验证码依赖外部服务，NAS 上多半出不来图，关掉免得登不进去
 export AGENT2API_CAPTCHA_ENABLED=0
-# 更新相关的两个入口都关掉：裸机自更新会改写程序目录，systemd 更新在 fnOS 上无效
-export AGENT2API_SELF_UPDATE=0
-export AGENT2API_SYSTEMD_UPDATE=0
-# 不设的话日志落在 {数据目录}/logs/server.log，用户按 fnOS 的日志入口看不到
-export AGENT2API_LOG_FILE="${DATA_DIR}/logs/server.log"
 
-mkdir -p "${AGENT2API_PROXY_HOME}" "$(dirname "${AGENT2API_LOG_FILE}")"
-
-# 每个入站连接、上游连接和 SQLite 文件都占一个 fd，默认 1024 并发一大就
-# 「打开的文件过多」。官方 systemd 单元给的 65535，这里照抄，失败就算了。
-ulimit -n 65535 2>/dev/null || true
-
-# 启动参数进日志：出问题时第一眼看的就是这一行，比猜端口省事
-echo "[agent2api] 面板 http://0.0.0.0:${PANEL_PORT}  API http://0.0.0.0:${API_PORT}/v1  数据 ${AGENT2API_PROXY_HOME}  日志 ${AGENT2API_LOG_FILE}"
+mkdir -p "${AGENT2API_PROXY_HOME}"
 
 cd "${APP_DIR}"
 exec ./agent2api-server
