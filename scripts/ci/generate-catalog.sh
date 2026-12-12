@@ -53,6 +53,20 @@ for contract in "${REPO_ROOT}"/scripts/apps/*/; do
     manifest_version="$(manifest_get "${manifest}" version)"
     service_port="${service_port:-${DEFAULT_PORT:-0}}"
 
+    # manifest 的 service_port 允许「逗号分隔多端口 + ${wizard_xxx} 向导变量」，
+    # 而 apps.json 的 service_port 是数字字段。取列表里第一个纯数字端口；
+    # 向导变量要到安装时才确定，静态拿不到，跳过。
+    if ! echo "${service_port}" | grep -qE '^[0-9]+$'; then
+        _first=""
+        IFS=',' read -r -a _plist <<< "${service_port}"
+        for _p in "${_plist[@]}"; do
+            echo "${_p}" | grep -qE '^[0-9]+$' || continue
+            _first="${_p}"
+            break
+        done
+        service_port="${_first:-0}"
+    fi
+
     [ -d "${REPO_ROOT}/apps/${slug}/fnos/docker" ] && app_type="docker" || app_type="native"
 
     # 取该应用最新一条发布记录

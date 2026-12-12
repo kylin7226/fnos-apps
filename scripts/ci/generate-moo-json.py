@@ -85,6 +85,20 @@ def manifest_get(manifest: dict, key: str, default: str = "") -> str:
     return manifest.get(key, default) or default
 
 
+def first_numeric_port(value: str) -> int:
+    """从 manifest.service_port 里取第一个纯数字端口。
+
+    该字段允许「逗号分隔多端口 + ${wizard_xxx} 向导变量」（fnOS ≥ 1.2.1200），
+    但 moo.json 的 service_port 是数字。向导变量要到安装时才确定，静态拿不到，
+    所以只取列表里的数字项；一个都没有就返回 0，调用处会把这个字段删掉。
+    """
+    for part in value.split(","):
+        part = part.strip()
+        if part.isdigit():
+            return int(part)
+    return 0
+
+
 def version_key(tag: str, release_tag_prefix: str) -> tuple:
     """把 <slug>/v<version>[-rN] 解析成可排序的 (基础版本, 修订号)。
 
@@ -304,7 +318,7 @@ def build_app(slug: str, releases: list) -> dict:
         "homepage": meta.get("HOMEPAGE_URL") or manifest_get(manifest, "maintainer_url"),
         "license": "MIT",
         "icon_url": f"https://raw.githubusercontent.com/{REPO}/main/apps/{slug}/fnos/ICON_256.PNG",
-        "service_port": int(manifest_get(manifest, "service_port", "0") or 0),
+        "service_port": first_numeric_port(manifest_get(manifest, "service_port", "0")),
         "categories": [category] if category else [],
         "install_type": "package",
     }
