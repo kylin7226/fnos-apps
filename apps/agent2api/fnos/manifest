@@ -1,0 +1,14 @@
+appname               = agent2api
+version               = 0.0.0
+display_name          = Agent2API
+platform              = x86
+maintainer            = aimod-cc
+maintainer_url        = https://github.com/aimod-cc/Agent2API
+distributor           = kylin7226
+distributor_url       = https://github.com/kylin7226/fnos-apps
+desktop_uidir         = ui
+desktop_applaunchname = agent2api.Application
+service_port          = 63065
+desc                  = 本地 AI 路由网关：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。本包端口固定为 63065（上游默认 3065），装好后在浏览器打开 http://飞牛IP:63065 即可进入面板。
+source                = thirdparty
+checksum              =

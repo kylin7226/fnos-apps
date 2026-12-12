@@ -1,0 +1,22 @@
+#!/bin/bash
+# Agent2API 原生模式启动声明。
+LOG_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.log"
+PID_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.pid"
+
+SERVICE_COMMAND="${TRIM_APPDEST}/bin/agent2api-server ${TRIM_PKGVAR}"
+SVC_CWD="${TRIM_PKGVAR}"
+# 首次启动要初始化数据库、建管理员账号，比普通静态服务慢一些
+SVC_WAIT_TIMEOUT=60
+
+# 兜底清理：PID 文件没能覆盖派生进程时，按精确进程名补刀。
+# 必须用 -x，否则 pkill -f agent2api 会误杀命令行里带 "agent2api" 字样的
+# 应用中心进程（appcenter-cli 等）。
+service_preuninst() {
+    pkill -x "agent2api-server" 2>/dev/null || true
+    sleep 1
+    pkill -9 -x "agent2api-server" 2>/dev/null || true
+}
+
+service_poststop() {
+    service_preuninst
+}

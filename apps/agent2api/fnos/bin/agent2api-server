@@ -1,0 +1,28 @@
+#!/bin/sh
+# Agent2API 启动包装。
+#
+# 三件事必须在启动前定好，否则会出事故：
+#   1. AGENT2API_HOST 默认只监听 127.0.0.1，桌面入口和局域网都点不进来
+#   2. AGENT2API_PROXY_HOME 不传的话数据库会建在 $HOME/.agent2api，
+#      卸载时 target/ 被删，用户配好的账号和网关密钥全丢
+#   3. AGENT2API_UI_DIR 指错的话面板 404（前端静态文件在载荷的 ui/ 下）
+set -e
+
+APP_DIR="${TRIM_APPDEST}"
+DATA_DIR="${1:-${TRIM_PKGVAR}}"
+PORT="${TRIM_SERVICE_PORT:-63065}"
+
+export HOME="${DATA_DIR}"
+export TZ="${TZ:-Asia/Shanghai}"
+
+export AGENT2API_HOST="0.0.0.0"
+export AGENT2API_PROXY_PORT="${PORT}"
+export AGENT2API_PROXY_HOME="${DATA_DIR}/data"
+export AGENT2API_UI_DIR="${APP_DIR}/ui"
+# 登录验证码依赖外部服务，NAS 上多半出不来图，关掉免得登不进去
+export AGENT2API_CAPTCHA_ENABLED=0
+
+mkdir -p "${AGENT2API_PROXY_HOME}"
+
+cd "${APP_DIR}"
+exec ./agent2api-server

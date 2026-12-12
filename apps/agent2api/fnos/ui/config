@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "agent2api.Application": {
+            "title": "Agent2API",
+            "desc": "AI 路由网关",
+            "icon": "images/{0}.png",
+            "type": "url",
+            "port": "63065",
+            "protocol": "http",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

@@ -1,0 +1,13 @@
+{
+    "port-config": {
+        "protocol-file": "agent2api.sc"
+    },
+    "data-share": {
+        "shares": [
+            {
+                "name": "agent2api"
+            }
+        ]
+    },
+    "systemd-unit": {}
+}
