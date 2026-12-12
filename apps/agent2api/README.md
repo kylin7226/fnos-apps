@@ -7,32 +7,20 @@
 
 ## 端口
 
-**API 端口默认 63065**（上游默认 3065，本包只改这个端口号，其余与上游一致）。
-面板和 API 共用这一个端口，按路径区分：
+**两个端口**（与上游一致，打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 方案）：
 
-| 地址 | 用途 |
-|---|---|
-| `http://<飞牛IP>:63065` | 管理面板（桌面图标点这里） |
-| `http://<飞牛IP>:63065/v1` | OpenAI 兼容入口，客户端 `base_url` 填这个 |
-| `http://<飞牛IP>:63065/m` | 手机版 |
-| `http://<飞牛IP>:63065/health` | 健康检查（无需鉴权） |
+| 端口 | 默认 | 用途 |
+|---|---|---|
+| **API 网关** | **63065**（写死，上游默认 3065，本包只改这个端口号） | OpenAI 兼容入口，客户端 `base_url` 填 `http://<飞牛IP>:63065/v1` |
+| **管理面板** | 3065（安装向导可改） | 浏览器打开 `http://<飞牛IP>:3065` 进管理面板（桌面图标点这里），手机版 `/m`，健康检查 `/health` |
 
-### 怎么改 API 端口
+### 怎么改
 
-打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板：
-安装向导提供「API 端口」输入框（默认 63065），应用中心的「设置」按钮也能随时改
-（`wizard/install` + `wizard/config` 两份向导）。改端口**只动这一个值**，
-其余配置（数据目录、验证码、UI 目录等）全部保持默认。
-
-不改向导的话，端口取 `manifest.service_port`（63065），两者默认值一致。
-
-> 换端口时三处保持一致：`fnos/manifest` 的 `service_port`、`fnos/ui/config` 的 `port`、
-> `fnos/agent2api.sc` 的端口。启动脚本按 `${port}`（向导）→ `${TRIM_SERVICE_PORT}`
-> （manifest）→ 63065 的顺序取值。
->
-> `ui/config` 的 `port` 用固定数字：`manifest.service_port` 只认纯数字（带变量会让
-> 端口检查解析失败、服务起不来），`ui/config` 的 `port` 写变量在部分设备上
-> 也不会被替换（桌面图标直接不生成）。
+- **API 端口**：写死在启动包装脚本 `bin/agent2api-server` 里（`AGENT2API_PROXY_PORT=63065`），
+  换端口只改这一处（`.sc` 的端口声明同步改）。
+- **管理面板端口**：安装向导里改（`wizard/install`），装完后应用中心「设置」也能改
+  （`wizard/config`）。面板设了独立端口后，主端口 63065 只服务 `/v1/*`，面板在面板端口上提供 `/` 与 `/api/*`。
+- 其余配置（数据目录、验证码、UI 目录等）全部保持上游默认，不需要动。
 
 ## 首次使用
 
@@ -53,9 +41,9 @@
 
 - 载荷来自上游 `agent2api-server-linux-<arch>.tar.gz`，下载后按官方 `.sha256` 校验
 - 启动包装脚本 `bin/agent2api-server` 只做三件事：定环境变量、建数据目录、`exec` 二进制。
-  结构与 `apps/certimate` 同构
-- **不设** `AGENT2API_PANEL_PORT`：那会把面板拆到第二个端口、主端口只剩 `/v1`，
-  桌面图标就点不到面板了
+  打包结构参照 `shuangji66/buildbot` 的 `fnpack/Agent2API` 模板
+- 面板端口走 `AGENT2API_PANEL_PORT`（向导变量 `${port}`，buildbot 的 `cmd/main` 同样直接读 `$port`），
+  API 端口 `AGENT2API_PROXY_PORT` 写死 63065
 - 登录验证码（`AGENT2API_CAPTCHA_ENABLED`）默认关闭：它依赖外部服务，NAS 上多半出不来图，会卡住登录
 - 上游为 AGPL-3.0，本包只重新组织目录、不修改代码，许可证原文随包附带在 `LICENSE`
 
@@ -63,7 +51,7 @@
 
 ```bash
 cat /vol1/@appdata/agent2api/agent2api.log      # 启动日志与退出原因
-curl -s http://127.0.0.1:63065/health           # 就绪检查
+curl -s http://127.0.0.1:3065/health            # 就绪检查（面板端口）
 ```
 
 启动成功时日志里会有这几行（实测 Ubuntu 24.04 上 2 秒就绪）：

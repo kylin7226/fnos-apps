@@ -1,14 +1,15 @@
 # Changelog
 
-## 3.6.8-r5
+## 3.6.8-r6
 
-- **打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板**：
-  恢复安装向导（`wizard/install` + `wizard/config` 两份，字段 `port`，默认 63065），
-  应用中心「设置」按钮可弹出配置界面修改 API 端口
-- **只改 API 端口**：上游默认 3065，本包改为 **63065**。面板与 API 共用这一个端口，
-  按路径区分（`/` 面板、`/v1` API、`/m` 手机版、`/health` 健康检查），其余与上游一致
-- 启动脚本按 `${port}`（向导变量，与 buildbot 的 `cmd/main` 同构）→
-  `${TRIM_SERVICE_PORT}`（manifest）→ 63065 的顺序取端口
+- **双端口**（照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 `fnpack/Agent2API` 模板）：
+  API 网关 `AGENT2API_PROXY_PORT` **写死 63065**（上游默认 3065，本包只改这个端口号）；
+  管理面板 `AGENT2API_PANEL_PORT` 走安装向导（`wizard/install` + `wizard/config`，字段 `port`，默认 3065），
+  应用中心「设置」按钮弹出配置界面改面板端口
+- 面板设独立端口后，主端口 63065 只服务 `/v1/*`，面板在面板端口提供 `/` 与 `/api/*`（上游行为）
+- `manifest.service_port=3065` + `checkport=false`、`ui/config` 的 `port=${port}`、
+  `.sc` 声明 `3065/tcp,63065/tcp` —— 与 buildbot 模板一致
+- 其余配置（数据目录、验证码、UI 目录等）与上游一致，不改
 
 ## 3.6.8
 

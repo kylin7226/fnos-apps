@@ -1,37 +1,25 @@
 #!/bin/sh
 # Agent2API 启动包装：设置环境后 exec 真正的二进制。
 #
-# 只有一个端口 63065，面板和 API 都在上面按路径区分（上游也是这个形态，只是端口是 3065）：
-#   /      → 管理面板
-#   /v1/*  → OpenAI 兼容入口
-#   /m     → 手机版
-#   /health→ 健康检查
-#
-# 刻意和 apps/certimate 的包装脚本保持同构，只做三件事：定环境变量、建数据目录、exec。
-# 不设 AGENT2API_PANEL_PORT —— 那会把面板拆到第二个端口，主端口只剩 /v1，
-# 桌面图标就点不到面板了。
-#
-# 端口取值顺序（照 shuangji66/buildbot 的 Agent2API 模板，cmd/main 直接读向导变量 $port）：
-#   1. ${port}              —— 应用中心向导（wizard/install + wizard/config）里填的 API 端口
-#   2. ${TRIM_SERVICE_PORT} —— manifest.service_port 注入的 63065
-#   3. 63065                —— 兜底
-# 三个来源默认值一致，改向导里的端口即可换 API 端口，其余配置不动。
-#
-# 两个环境变量不能省：
-#   AGENT2API_PROXY_HOME  不传会落到官方默认 /var/lib/agent2api，卸载时被删，
-#                         用户配好的账号和网关密钥全丢
-#   AGENT2API_UI_DIR      前端静态目录，指错面板 404（但 API 还能用）
+# 两个端口（与上游一致，参照 shuangji66/buildbot 的 Agent2API 打包方案）：
+#   API 网关   AGENT2API_PROXY_PORT = 63065（写死。上游默认 3065，本包只改这个端口号）
+#   管理面板   AGENT2API_PANEL_PORT = ${port}（应用中心向导可改，默认 3065）
+# 面板设了独立端口后，主端口 63065 只服务 /v1/*（OpenAI 兼容入口），
+# 面板在 3065 上提供 / 与 /api/*。
 set -e
 
 APP_DIR="${TRIM_APPDEST}"
 DATA_DIR="${1:-${TRIM_PKGVAR}}"
-PORT="${port:-${TRIM_SERVICE_PORT:-63065}}"
+PANEL_PORT="${port:-${TRIM_SERVICE_PORT:-3065}}"
 
 export HOME="${DATA_DIR}"
 export TZ="${TZ:-Asia/Shanghai}"
 
 export AGENT2API_HOST="0.0.0.0"
-export AGENT2API_PROXY_PORT="${PORT}"
+# API 端口写死 63065，不随向导变
+export AGENT2API_PROXY_PORT="63065"
+# 管理面板端口：向导变量 ${port}（buildbot 的 cmd/main 同样直接读 $port），回退 3065
+export AGENT2API_PANEL_PORT="${PANEL_PORT}"
 export AGENT2API_PROXY_HOME="${DATA_DIR}/data"
 export AGENT2API_UI_DIR="${APP_DIR}/ui"
 # 登录验证码依赖外部服务，NAS 上多半出不来图，关掉免得登不进去

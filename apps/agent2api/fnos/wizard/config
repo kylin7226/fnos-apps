@@ -5,7 +5,7 @@
       {
         "type": "text",
         "field": "port",
-        "label": "API 端口",
+        "label": "管理面板端口",
         "rules": [
           {
             "required": true,
@@ -13,7 +13,7 @@
           }
         ],
         "options": [],
-        "initValue": "63065"
+        "initValue": "3065"
       }
     ]
   }

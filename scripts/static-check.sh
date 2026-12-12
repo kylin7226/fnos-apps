@@ -159,6 +159,17 @@ check_app() {
                         bad "ui/config 的 port 引用了 \${${wfield}}，但 wizard/ 里没有定义这个字段，桌面图标会不生成"
                     fi
                     ;;
+                '${'*'}')
+                    # 通用向导变量形式 ${field}（shuangji66/buildbot 的 Agent2API 就这么写，
+                    # 字段名就叫 port）。同样必须确认 wizard/ 里定义了这个字段。
+                    local wfield
+                    wfield="$(printf '%s' "${ui_port}" | sed -n 's/.*\${\([A-Za-z0-9_]*\)}.*/\1/p')"
+                    if [ -z "${wfield}" ]; then
+                        bad "ui/config 的 port 里用了向导变量但解析不出字段名: ${ui_port}"
+                    elif ! grep -rqs "\"field\"[[:space:]]*:[[:space:]]*\"${wfield}\"" "${fnos}/wizard" 2>/dev/null; then
+                        bad "ui/config 的 port 引用了 \${${wfield}}，但 wizard/ 里没有定义这个字段，桌面图标会不生成"
+                    fi
+                    ;;
                 *)
                     case ",${port}," in
                         *",${ui_port},"*) ;;

@@ -33,7 +33,7 @@ jobs:
           export TZ=Asia/Shanghai
           export AGENT2API_HOST=0.0.0.0
           export AGENT2API_PROXY_PORT=63065
-          export AGENT2API_PANEL_PORT=3066
+          export AGENT2API_PANEL_PORT=3065
           export AGENT2API_PROXY_HOME=/tmp/data/data
           export AGENT2API_UI_DIR=/tmp/a2a/ui
           export AGENT2API_CAPTCHA_ENABLED=0
@@ -74,7 +74,7 @@ jobs:
           echo "===== HTTP 探测 ====="
           curl -s -o /dev/null -w "63065 /health -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/health" || echo "63065 /health 失败"
           curl -s -o /dev/null -w "63065 /       -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/" || echo "63065 / 失败"
-          curl -s -o /dev/null -w "3066  /       -> %{http_code}\n" -m 3 "http://127.0.0.1:3066/" || echo "3066 / 失败"
+          curl -s -o /dev/null -w "3065  /       -> %{http_code}\n" -m 3 "http://127.0.0.1:3065/" || echo "3065 / 失败"
 
       - name: 再试一次：只给最小环境
         run: |
