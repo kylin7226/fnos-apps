@@ -145,9 +145,26 @@ check_app() {
     if [ -f "${fnos}/ui/config" ]; then
         ui_port="$(sed -n 's/.*"port"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "${fnos}/ui/config" | head -1)"
         if [ -n "${ui_port}" ]; then
-            case ",${port}," in
-                *",${ui_port},"*) ;;
-                *) bad "ui/config 的 port (${ui_port}) 不在 manifest.service_port (${port}) 里" ;;
+            case "${ui_port}" in
+                *'${wizard_'*)
+                    # ui/config 的 port 允许写向导变量（实测可用，参考 LangBot 的
+                    # packaging/fnos/app/ui/config）。但必须确认这个字段真的在
+                    # wizard/ 里定义过——写错名字的话系统替换不出值，桌面入口
+                    # 的 port 就是非法的，图标直接不生成，而且完全没有报错。
+                    local wfield
+                    wfield="$(printf '%s' "${ui_port}" | sed -n 's/.*\${\(wizard_[A-Za-z0-9_]*\)}.*/\1/p')"
+                    if [ -z "${wfield}" ]; then
+                        bad "ui/config 的 port 里用了向导变量但解析不出字段名: ${ui_port}"
+                    elif ! grep -rqs "\"field\"[[:space:]]*:[[:space:]]*\"${wfield}\"" "${fnos}/wizard" 2>/dev/null; then
+                        bad "ui/config 的 port 引用了 \${${wfield}}，但 wizard/ 里没有定义这个字段，桌面图标会不生成"
+                    fi
+                    ;;
+                *)
+                    case ",${port}," in
+                        *",${ui_port},"*) ;;
+                        *) bad "ui/config 的 port (${ui_port}) 不在 manifest.service_port (${port}) 里" ;;
+                    esac
+                    ;;
             esac
         fi
     fi

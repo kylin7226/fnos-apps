@@ -8,6 +8,19 @@ SVC_CWD="${TRIM_PKGVAR}"
 # 首次启动要初始化数据库、建管理员账号，比普通静态服务慢一些
 SVC_WAIT_TIMEOUT=60
 
+# 面板端口是安装时选的，必须落盘：ui/config 里的 ${wizard_panel_port} 由系统在
+# 安装时替换成桌面入口的端口，而启动阶段不保证还能拿到 wizard_* 变量。两边不一致
+# 就会出现「图标点开是空页」——图标指向 A 端口，服务却监听 B 端口。
+# 参照 langbot-app/LangBot 的 fnOS 打包：manifest.service_port 用固定数字，
+# ui/config 的 port 用 ${wizard_xxx}，postinst 里把值落盘给启动脚本用。
+service_postinst() {
+    local p="${wizard_panel_port:-3066}"
+    case "${p}" in
+        ''|*[!0-9]*) p=3066 ;;
+    esac
+    printf '%s\n' "${p}" > "${TRIM_PKGVAR}/panel_port" 2>/dev/null || true
+}
+
 # 兜底清理：PID 文件没能覆盖派生进程时，按精确进程名补刀。
 # 必须用 -x，否则 pkill -f agent2api 会误杀命令行里带 "agent2api" 字样的
 # 应用中心进程（appcenter-cli 等）。

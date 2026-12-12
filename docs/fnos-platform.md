@@ -52,6 +52,17 @@ ICON_256.PNG       256×256 应用图标
 
 **多端口与向导变量**（fnOS ≥ 1.2.1200）：官方文档写的是 `service_port` 支持逗号分隔的多个端口，以及 `${wizard_xxx}` 向导变量，如 `service_port=${wizard_http_port},${wizard_https_port}`，并要求同时声明 `os_min_version=1.2.1200`。
 
+**本仓库不这么用**，因为踩过坑：`agent2api` 往 `service_port` 里写了 `${wizard_panel_port},63065`，装完服务起不来——端口检查解析不了这个值。可用的做法是（照 `langbot-app/LangBot` 的 `packaging/fnos/` 抄的）：
+
+| 位置 | 写什么 | 为什么 |
+|------|--------|--------|
+| `manifest.service_port` | **一个固定数字**（默认端口） | 系统要拿它做启动前端口占用检查，必须是纯数字 |
+| `ui/config` 的 `port` | 可以是 `${wizard_xxx}` | 实测会被替换，桌面入口能跟着向导值走 |
+| `cmd/service_postinst` | 把 `${wizard_xxx}` 落盘 | 启动阶段不保证还有 `wizard_*` 变量 |
+| `*.sc` | 固定数字 | 这个文件不支持变量 |
+
+多出来的监听端口（如 `agent2api` 的 API 63065）只写进 `.sc`，不进 `service_port`。
+
 **但本仓库实测不支持**：`agent2api` 曾在 `service_port` 与 `ui/config` 的 `port` 里用 `${wizard_panel_port}`，打出来的包里带的就是字面量（`tar -xzOf x.fpk manifest` 可见），fnOS 没有替换。后果是服务起不来、桌面图标不生成。
 
 因此本仓库的约定是：**`service_port` 只放一个固定数字**（主端口，桌面入口与启动前端口检查都用它），应用额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`。参考 `apps/agent2api/`。
@@ -239,7 +250,7 @@ export PATH="/opt/myapp/bin:${PATH}"
 - 键名必须等于 manifest 的 `desktop_applaunchname`；入口 ID 建议用 `<appname>.<用途>` 前缀，可注册多个入口
 - `icon` 里的 `{0}` 由系统按尺寸替换，`images/64.png` 与 `images/256.png` 都要有
 - `type` 取 `iframe`（在 fnOS 桌面窗口内打开）或 `url`（在浏览器标签页打开）
-- `port` 与 `url` 官方文档说支持 `${wizard_xxx}` 向导变量，但**实测不被替换**（`agent2api` 踩过：包里带的是字面量，桌面入口直接不生成）。`port` 一律填固定数字
+- `port` 与 `url` 支持 `${wizard_xxx}` 向导变量（实测可用，见 `langbot-app/LangBot`）；`protocol` 可留空由系统自适应。引用的字段**必须**在 `wizard/` 里定义过——写错名字不会有任何报错，桌面图标直接不生成。`static-check.sh` 会校验这一点
 - `allUsers: true` 允许非管理员访问；仅管理员入口用 `allUsers: false` + `control.accessPerm: readonly`
 - 其它可选字段：`fileTypes` + `noDisplay`（注册文件打开方式）、`control.accessPerm`（`editable`/`readonly`/`hidden`）
 - `feature.app`：飞牛 App ≥ 1.36.0 的 WebUI 容器样式（`navigationStyle`/`navigationBarTextStyle`/`backgroundColor`/`pageOrientation` 等），桌面端忽略。颜色值不带 `#`

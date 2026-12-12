@@ -124,13 +124,21 @@ fnOS 直接调 Docker API，不走 `docker compose` CLI：
 
 它是系统内的唯一标识。改了等于换一个应用，老用户无法升级。
 
-### 3.8 三处端口必须一致
+### 3.8 端口：`service_port` 写死，`ui/config` 可以跟向导走
 
-`manifest.service_port` = `ui/config` 的 `port` = `<slug>.sc` 的 `src.ports`。
+三处端口的关系：
 
-前两者必须是**同一个固定数字**，`static-check.sh` 会比对。`.sc` 可以多声明端口——应用暴露第二个端口时（如 `agent2api` 的 API 网关 63065），额外端口只进 `.sc`，`static-check.sh` 会给一条提示让人确认。
+| 位置 | 写什么 |
+|------|--------|
+| `manifest.service_port` | **一个固定数字**（应用的主端口 / 默认端口）。系统拿它做启动前端口占用检查，必须是纯数字 |
+| `ui/config` 的 `port` | 固定数字，**或** `${wizard_xxx}`（桌面入口跟安装向导里选的值走） |
+| `<slug>.sc` 的 `src.ports`/`dst.ports` | 固定数字，把应用真实监听的端口都列上；**不支持变量** |
 
-**不要用 `${wizard_xxx}` 做端口。** 官方文档说 `service_port` 和 `ui/config` 的 `port` 支持向导变量，实测不替换：安装包里带的就是字面量，结果是 `service_port` 解析失败（服务起不来）+ `ui/config` 的 `port` 非法（桌面图标不生成）。端口一律写死。
+**绝不能往 `manifest.service_port` 里写 `${wizard_xxx}` 或逗号列表**：`agent2api` 试过 `service_port = ${wizard_panel_port},63065`，装完服务直接起不来——端口检查解析不了这个值。
+
+要做「安装时可改端口」的应用，照 `langbot-app/LangBot` 的 `packaging/fnos/` 抄：`service_port` 填默认端口，`ui/config` 的 `port` 填 `${wizard_xxx}`，`service_postinst` 里把向导值落盘给启动脚本读（启动阶段不保证还有 `wizard_*` 变量）。
+
+`ui/config` 引用的向导字段**必须**在 `wizard/` 里定义过，否则不会有任何报错，桌面图标直接不生成。`static-check.sh` 会校验字段名。`.sc` 多声明端口只会给提示，因为应用暴露第二个端口是合法的（如 `agent2api` 的 API 63065）。
 
 ### 3.9 改动 `shared/` 会触发全量重建
 
@@ -313,7 +321,8 @@ bash scripts/test-verify-fpk.sh      # 16 项，必须全绿
 | beta 序号越界导致版本撞车 | 老用户收不到升级提示 | `1.0.3b100` 与正式版 `1.0.3` 都编码成 `1.0.400`。`store_version()` 拒绝 100+ |
 | 外部应用版本是 rc / alpha | `moo.json` 出现指向不存在安装包的版本 | 上游对这些版本打包失败、不发布。`store_version()` 拒绝并跳过整个 release |
 | 外部应用改了版本但没刷新目录 | Moo 里看不到新版本 | 外部包在上游发布、push 不触发本仓库，靠 `update-catalog.yml` 的每日定时刷新 |
-| 端口写成 `${wizard_xxx}` | 装完服务起不来 + 桌面没图标 | fnOS 不替换 `service_port` / `ui/config` 里的向导变量，包里带的是字面量。端口写固定数字（见 3.8） |
+| 往 `manifest.service_port` 里写 `${wizard_xxx}` | 装完服务起不来 | 端口检查只认纯数字，解析不了变量。`ui/config` 的 `port` 可以写变量，`service_port` 不行（见 3.8） |
+| `ui/config` 引用了没定义的向导字段 | 装完桌面没图标，且没有任何报错 | 字段名对不上就替换不出值，`port` 非法 → 入口被丢弃。`static-check.sh` 会比对 `wizard/` 里的 `field` |
 | 原生应用数据目录用了上游默认值 | 卸载后账号密钥全丢 | 上游默认常是 `/var/lib/<app>` 或 `$HOME/.<app>`，不在 `TRIM_PKGVAR` 里。启动包装必须显式指到 `${TRIM_PKGVAR}/data` |
 | 上游面板自带「一键更新」 | 点了报错 | 它走 `systemctl` 或改写程序目录，fnOS 不归 systemd 管。启动包装里关掉（`agent2api` 用 `AGENT2API_SELF_UPDATE=0` + `AGENT2API_SYSTEMD_UPDATE=0`） |
 
