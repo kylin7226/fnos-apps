@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-12T14:35:39Z",
+  "generated_at": "2026-12-12T14:36:31Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -13,8 +13,8 @@
       "display_name": "Agent2API",
       "description": "本地 AI 路由网关：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。<br>装好后打开 <b>http://飞牛IP:63065</b> 进管理面板，客户端 base_url 填 <b>http://飞牛IP:63065/v1</b>。上游默认端口是 3065，本包只把端口改成 63065，其余与上游一致。",
       "version": "3.6.8",
-      "fpk_version": "3.6.8-r3",
-      "release_tag": "agent2api/v3.6.8-r3",
+      "fpk_version": "3.6.8-r4",
+      "release_tag": "agent2api/v3.6.8-r4",
       "service_port": 63065,
       "homepage_url": "https://github.com/aimod-cc/Agent2API",
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/agent2api/fnos/ICON_256.PNG",
@@ -22,7 +22,7 @@
         "x86",
         "arm"
       ],
-      "updated_at": "2026-12-12T14:21:57Z",
+      "updated_at": "2026-12-12T14:36:19Z",
       "download_count": 0,
       "app_type": "native",
       "category": "ai"
