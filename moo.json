@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-12T14:36:33Z"
+    "updated_at": "2026-12-12T14:59:27Z"
   },
   "apps": {
     "agent2api": {
@@ -28,26 +28,26 @@
       "install_type": "package",
       "releases": {
         "3.6.8": {
-          "updated_at": "2026-12-12T14:36:19Z",
-          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.8](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.8)\n- **单端口 `63065`**（上游默认 3065，本包只改端口号，其余与上游一致）\n- **打包修订**: r4\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 面板 `http://飞牛IP:63065`；客户端 base_url 填 `http://飞牛IP:63065/v1`\n- 连通性自检: `curl http://127.0.0.1:63065/health`\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- 首次打包，基于上游 3.6.8\n- **只改端口**：上游默认 3065，本包改为 **63065**。单端口，面板 `/`、API `/v1`、\n  手机版 `/m`、健康检查 `/health` 都在这个端口上按路径区分，与上游形态完全一致\n- **修正：装完服务不起、桌面无图标**。走过三版弯路，根因记录在此：\n  - r1 把 `${wizard_panel_port}` 写进了 `manifest.service_port`。这个字段系统要拿来做\n    启动前端口占用检查，**只认纯数字**，带变量直接解析失败 → 服务起不来\n  - r2 改成固定双端口，能跑，但把「面板端口可配」这个需求丢了一半\n  - r3 照 `langbot-app/LangBot` 的写法把 `ui/config` 的 `port` 改成 `${wizard_panel_port}`，\n    向导确实弹出来了，但桌面图标仍然没生成——说明 `ui/config` 的向导变量在部分设备上\n    同样不被替换\n  - 现在回到**只改端口号**：三处端口都是固定数字 63065，无向导、无第二个端口，\n    结构与 `apps/certimate` 完全同构\n- 已用 `Debug Agent2API` 工作流在 Ubuntu 24.04（与 fnOS 的 Debian 12 同代）实测：\n  二进制按安装包的完整环境变量启动，2 秒后 `/health` 返回 200。所以起不来不是二进制的问题\n- 关闭登录验证码（`AGENT2API_CAPTCHA_ENABLED=0`），避免 NAS 上取不到验证码图导致无法登录\n- 数据目录固定在 `${TRIM_PKGVAR}/data`，卸载不丢\n\n**下载**:\n- [agent2api_3.6.8-r4_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r4/agent2api_3.6.8-r4_x86.fpk)\n- [agent2api_3.6.8-r4_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r4/agent2api_3.6.8-r4_arm.fpk)",
+          "updated_at": "2026-12-12T14:59:15Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.8](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.8)\n- **API 端口 `63065`**（上游默认 3065，本包只改端口号，其余与上游一致）\n- **打包修订**: r5\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot)：安装向导与应用中心「设置」均可修改 API 端口\n- 面板 `http://飞牛IP:63065`；客户端 base_url 填 `http://飞牛IP:63065/v1`\n- 连通性自检: `curl http://127.0.0.1:63065/health`\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板**：\n  恢复安装向导（`wizard/install` + `wizard/config` 两份，字段 `port`，默认 63065），\n  应用中心「设置」按钮可弹出配置界面修改 API 端口\n- **只改 API 端口**：上游默认 3065，本包改为 **63065**。面板与 API 共用这一个端口，\n  按路径区分（`/` 面板、`/v1` API、`/m` 手机版、`/health` 健康检查），其余与上游一致\n- 启动脚本按 `${port}`（向导变量，与 buildbot 的 `cmd/main` 同构）→\n  `${TRIM_SERVICE_PORT}`（manifest）→ 63065 的顺序取端口\n\n**下载**:\n- [agent2api_3.6.8-r5_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r5/agent2api_3.6.8-r5_x86.fpk)\n- [agent2api_3.6.8-r5_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r5/agent2api_3.6.8-r5_arm.fpk)",
           "packages": {
             "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r4/agent2api_3.6.8_arm.fpk",
-              "size": 29280303,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r5/agent2api_3.6.8_arm.fpk",
+              "size": 29280963,
               "size_mb": 27.92,
-              "sha256": "25d6b1406ebd8bc1248228624693f8fe481e315ac635a7ba33bd87b62e4d965a"
+              "sha256": "bc430006522a4e9a8febe70930aa254f55140786603234df2e9fdf89d3b3e659"
             },
             "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r4/agent2api_3.6.8_x86.fpk",
-              "size": 30774082,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r5/agent2api_3.6.8_x86.fpk",
+              "size": 30774456,
               "size_mb": 29.35,
-              "sha256": "719f7c5ef5d78760a3ed7a2834025f47105f82aabf760aa829791f1126a8a297"
+              "sha256": "e59f7277902a586a44d9e14f9ebd56efc11226e23cc1ed591718c39551e3d0da"
             }
           }
         }
       },
-      "updated_at": "2026-12-12T14:36:19Z",
-      "first_release_at": "2026-12-12T14:36:19Z"
+      "updated_at": "2026-12-12T14:59:15Z",
+      "first_release_at": "2026-12-12T14:59:15Z"
     },
     "certimate": {
       "display_name": "Certimate",
