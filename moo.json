@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-12T13:56:22Z"
+    "updated_at": "2026-12-12T13:57:08Z"
   },
   "apps": {
     "agent2api": {
@@ -28,27 +28,26 @@
       "install_type": "package",
       "releases": {
         "3.6.8": {
-          "updated_at": "2026-12-12T13:37:38Z",
-          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.8](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.8)\n- **两个端口**：API 网关固定 `63065`（上游默认 3065），管理面板在安装时自选（默认 3066）\n- **打包修订**: r1\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 客户端 base_url 填 `http://飞牛IP:63065/v1`；面板在 `http://飞牛IP:<安装时选的面板端口>`\n- 连通性自检: `curl http://127.0.0.1:63065/health`\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- 首次打包，基于上游 3.6.8\n- **端口拆成两个**：API 网关固定 63065（上游默认 3065），管理面板改由安装向导选（默认 3066）。\n  上一版把两个端口挤在 63065，面板和 API 没有分开，这次修正\n- 面板端口在安装时落盘到 `${TRIM_PKGVAR}/panel_port`，启动阶段读文件，避免拿不到 `wizard_*` 变量时退回默认值、和桌面入口对不上\n- 关闭登录验证码（`AGENT2API_CAPTCHA_ENABLED=0`），避免 NAS 上取不到验证码图导致无法登录\n- 数据目录固定在 `${TRIM_PKGVAR}/data`，卸载不丢\n\n**下载**:\n- [agent2api_3.6.8-r1_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r1/agent2api_3.6.8-r1_x86.fpk)\n- [agent2api_3.6.8-r1_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r1/agent2api_3.6.8-r1_arm.fpk)",
+          "updated_at": "2026-12-12T13:56:57Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.8](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.8)\n- **两个端口**：API 网关固定 `63065`（上游默认 3065），管理面板固定 3066\n- **打包修订**: r2\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 客户端 base_url 填 `http://飞牛IP:63065/v1`；面板在 `http://飞牛IP:3066`\n- 连通性自检: `curl http://127.0.0.1:63065/health`\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- 首次打包，基于上游 3.6.8\n- **端口拆成两个**：管理面板 3066（桌面图标走这个），API 网关 63065（上游默认 3065）。\n  上游用 `AGENT2API_PANEL_PORT` 把管理面拆到独立端口，主端口只服务 `/v1/*`\n- **修正：装完服务不起、桌面无图标**。上一版在 `manifest.service_port` 与 `ui/config` 的\n  `port` 里用了 `${wizard_panel_port}` 想让用户装的时候选面板端口，但 fnOS 不替换这两处的\n  向导变量，包里带的就是字面量——`service_port` 解析失败导致服务起不来，`ui/config` 的\n  `port` 非法导致桌面入口不生成。改为固定端口，面板端口从 `TRIM_SERVICE_PORT` 取，\n  保证「端口检查 / 实际监听 / 桌面入口」三处同源\n- 关闭登录验证码（`AGENT2API_CAPTCHA_ENABLED=0`），避免 NAS 上取不到验证码图导致无法登录\n- 关闭面板的一键更新入口（`AGENT2API_SELF_UPDATE=0`、`AGENT2API_SYSTEMD_UPDATE=0`），\n  它走 systemd 或改写程序目录，fnOS 上必然失败\n- 数据目录固定在 `${TRIM_PKGVAR}/data`，卸载不丢；日志显式指到\n  `${TRIM_PKGVAR}/logs/server.log`，启动时把端口与路径打进 fnOS 日志\n- 按官方 systemd 单元抬 `LimitNOFILE` 到 65535，避免并发上来后「打开的文件过多」\n\n**下载**:\n- [agent2api_3.6.8-r2_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r2/agent2api_3.6.8-r2_x86.fpk)\n- [agent2api_3.6.8-r2_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r2/agent2api_3.6.8-r2_arm.fpk)",
           "packages": {
             "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r1/agent2api_3.6.8_arm.fpk",
-              "size": 29280755,
-              "size_mb": 27.92,
-              "sha256": "65aec55bff68a2056ee11faefc6b9fc45ef0c90956636d077f882ccd09a7a872"
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r2/agent2api_3.6.8_arm.fpk",
+              "size": 29281527,
+              "size_mb": 27.93,
+              "sha256": "15086a2eb3394506a88ae742c0bc56b4ade7016ee1dffe2c8a1f7b885136d053"
             },
             "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r1/agent2api_3.6.8_x86.fpk",
-              "size": 30774243,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.8-r2/agent2api_3.6.8_x86.fpk",
+              "size": 30774212,
               "size_mb": 29.35,
-              "sha256": "688f41f13e4fe125e5d27ce08ba243f8b7525a6ff7d45d472d908aeb5457bab8"
+              "sha256": "31a92c219cf155def00f0346422439966aacd77d50854998dc5786bd98265996"
             }
           }
         }
       },
-      "updated_at": "2026-12-12T13:37:38Z",
-      "first_release_at": "2026-12-12T13:37:38Z",
-      "download_count": 3
+      "updated_at": "2026-12-12T13:56:57Z",
+      "first_release_at": "2026-12-12T13:56:57Z"
     },
     "certimate": {
       "display_name": "Certimate",
