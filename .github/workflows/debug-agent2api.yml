@@ -1,0 +1,92 @@
+name: Debug Agent2API
+
+# 诊断用：在 Linux（Ubuntu 24.04，与 fnOS 的 Debian 12 同代）里按安装包的
+# 启动环境跑一遍上游二进制，把真实报错抓出来。
+# 纯手动触发，不参与构建流程，也不产出任何安装包。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 上游版本号（不带 v）
+        required: true
+        default: "3.6.8"
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 下载上游产物
+        run: |
+          set -euo pipefail
+          V="${{ inputs.version }}"
+          curl -fsSL -o pkg.tar.gz \
+            "https://github.com/aimod-cc/Agent2API/releases/download/v${V}/agent2api-server-linux-amd64.tar.gz"
+          mkdir -p /tmp/a2a
+          tar -xzf pkg.tar.gz -C /tmp/a2a
+          ls -la /tmp/a2a
+          file /tmp/a2a/agent2api-server
+
+      - name: 按安装包的环境启动
+        run: |
+          set -uo pipefail
+          export HOME=/tmp/data
+          export TZ=Asia/Shanghai
+          export AGENT2API_HOST=0.0.0.0
+          export AGENT2API_PROXY_PORT=63065
+          export AGENT2API_PANEL_PORT=3066
+          export AGENT2API_PROXY_HOME=/tmp/data/data
+          export AGENT2API_UI_DIR=/tmp/a2a/ui
+          export AGENT2API_CAPTCHA_ENABLED=0
+          export AGENT2API_SELF_UPDATE=0
+          export AGENT2API_SYSTEMD_UPDATE=0
+          export AGENT2API_LOG_FILE=/tmp/data/logs/server.log
+          mkdir -p "$AGENT2API_PROXY_HOME" "$(dirname "$AGENT2API_LOG_FILE")"
+
+          cd /tmp/a2a
+          ./agent2api-server > /tmp/stdout.log 2>&1 &
+          PID=$!
+          echo "started pid=${PID}"
+
+          for i in $(seq 1 40); do
+            if curl -fsS -m 2 "http://127.0.0.1:63065/health" >/dev/null 2>&1; then
+              echo "health OK after ${i}s"
+              break
+            fi
+            if ! kill -0 "${PID}" 2>/dev/null; then
+              echo "进程已退出（第 ${i}s）"
+              break
+            fi
+            sleep 1
+          done
+
+          echo "===== 进程是否存活 ====="
+          kill -0 "${PID}" 2>/dev/null && echo "alive" || echo "dead"
+
+          echo "===== stdout / stderr ====="
+          cat /tmp/stdout.log 2>/dev/null || echo "(空)"
+
+          echo "===== 应用自身日志 ====="
+          cat /tmp/data/logs/server.log 2>/dev/null | tail -80 || echo "(无)"
+
+          echo "===== 监听端口 ====="
+          (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | head -25
+
+          echo "===== HTTP 探测 ====="
+          curl -s -o /dev/null -w "63065 /health -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/health" || echo "63065 /health 失败"
+          curl -s -o /dev/null -w "63065 /       -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/" || echo "63065 / 失败"
+          curl -s -o /dev/null -w "3066  /       -> %{http_code}\n" -m 3 "http://127.0.0.1:3066/" || echo "3066 / 失败"
+
+      - name: 再试一次：只给最小环境
+        run: |
+          set -uo pipefail
+          pkill -f agent2api-server 2>/dev/null || true
+          sleep 1
+          rm -rf /tmp/data2 && mkdir -p /tmp/data2
+          cd /tmp/a2a
+          HOME=/tmp/data2 AGENT2API_PROXY_PORT=63065 AGENT2API_PROXY_HOME=/tmp/data2 \
+            timeout 25 ./agent2api-server > /tmp/stdout2.log 2>&1
+          echo "exit=$?"
+          echo "===== 最小环境下的输出 ====="
+          cat /tmp/stdout2.log 2>/dev/null || echo "(空)"
+          echo "===== 数据目录 ====="
+          find /tmp/data2 -maxdepth 2 | head -30
