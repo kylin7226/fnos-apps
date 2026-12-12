@@ -11,6 +11,12 @@
 # 不设 AGENT2API_PANEL_PORT —— 那会把面板拆到第二个端口，主端口只剩 /v1，
 # 桌面图标就点不到面板了。
 #
+# 端口取值顺序（照 shuangji66/buildbot 的 Agent2API 模板，cmd/main 直接读向导变量 $port）：
+#   1. ${port}              —— 应用中心向导（wizard/install + wizard/config）里填的 API 端口
+#   2. ${TRIM_SERVICE_PORT} —— manifest.service_port 注入的 63065
+#   3. 63065                —— 兜底
+# 三个来源默认值一致，改向导里的端口即可换 API 端口，其余配置不动。
+#
 # 两个环境变量不能省：
 #   AGENT2API_PROXY_HOME  不传会落到官方默认 /var/lib/agent2api，卸载时被删，
 #                         用户配好的账号和网关密钥全丢
@@ -19,7 +25,7 @@ set -e
 
 APP_DIR="${TRIM_APPDEST}"
 DATA_DIR="${1:-${TRIM_PKGVAR}}"
-PORT="${TRIM_SERVICE_PORT:-63065}"
+PORT="${port:-${TRIM_SERVICE_PORT:-63065}}"
 
 export HOME="${DATA_DIR}"
 export TZ="${TZ:-Asia/Shanghai}"

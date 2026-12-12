@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.6.8-r5
+
+- **打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板**：
+  恢复安装向导（`wizard/install` + `wizard/config` 两份，字段 `port`，默认 63065），
+  应用中心「设置」按钮可弹出配置界面修改 API 端口
+- **只改 API 端口**：上游默认 3065，本包改为 **63065**。面板与 API 共用这一个端口，
+  按路径区分（`/` 面板、`/v1` API、`/m` 手机版、`/health` 健康检查），其余与上游一致
+- 启动脚本按 `${port}`（向导变量，与 buildbot 的 `cmd/main` 同构）→
+  `${TRIM_SERVICE_PORT}`（manifest）→ 63065 的顺序取端口
+
 ## 3.6.8
 
 - 首次打包，基于上游 3.6.8

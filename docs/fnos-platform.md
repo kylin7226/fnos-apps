@@ -62,6 +62,8 @@ ICON_256.PNG       256×256 应用图标
 
 公开应用里有反例：`langbot-app/LangBot` 的 `packaging/fnos/app/ui/config` 就写了 `${wizard_port}`，且向导字段是 `text`。所以这个能力**可能随系统版本而异**。本仓库的结论是：端口写固定数字，需要可配端口时先在真机上验证再上。
 
+`shuangji66/buildbot`（Fndepot 应用市场的构建机器人）的 `fnpack/Agent2API` 模板是另一套可用组合：manifest **不写** `service_port`（配 `checkport=false`），`wizard/install` 与 `wizard/config` 各放一份「端口」输入框（字段 `port`，`initValue: "3065"`），`cmd/main` 直接 `export AGENT2API_PROXY_PORT="$port"` 读向导变量，`app/ui/config` 的 `port` 写 `${port}`。`wizard/config` 的作用是让应用中心的「设置」按钮弹出配置界面。`agent2api` r5 采用「向导可配 + 固定默认值」的折中：`.sc`/`ui/config` 用固定 63065，启动脚本按 `${port}` → `${TRIM_SERVICE_PORT}` → 63065 取值。
+
 多端口就写进 `.sc`：`service_port` 放主端口，额外监听的端口（如 `agent2api` 的 63065）只进 `.sc` 的 `src.ports`/`dst.ports`。
 
 **但本仓库实测不支持**：`agent2api` 曾在 `service_port` 与 `ui/config` 的 `port` 里用 `${wizard_panel_port}`，打出来的包里带的就是字面量（`tar -xzOf x.fpk manifest` 可见），fnOS 没有替换。后果是服务起不来、桌面图标不生成。

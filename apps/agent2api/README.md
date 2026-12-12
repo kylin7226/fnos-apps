@@ -7,7 +7,8 @@
 
 ## 端口
 
-**只有一个端口：63065。** 面板和 API 都在它上面，按路径区分：
+**API 端口默认 63065**（上游默认 3065，本包只改这个端口号，其余与上游一致）。
+面板和 API 共用这一个端口，按路径区分：
 
 | 地址 | 用途 |
 |---|---|
@@ -16,13 +17,21 @@
 | `http://<飞牛IP>:63065/m` | 手机版 |
 | `http://<飞牛IP>:63065/health` | 健康检查（无需鉴权） |
 
-上游默认端口是 **3065**。本包**只把端口号改成 63065**，其余与上游一致：单端口、按路径区分、安装时没有需要填的东西。
+### 怎么改 API 端口
 
-> 换端口改三处即可：`fnos/manifest` 的 `service_port`、`fnos/ui/config` 的 `port`、
-> `fnos/agent2api.sc` 的两个端口。启动脚本会自动跟随 `TRIM_SERVICE_PORT`。
+打包参照 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板：
+安装向导提供「API 端口」输入框（默认 63065），应用中心的「设置」按钮也能随时改
+（`wizard/install` + `wizard/config` 两份向导）。改端口**只动这一个值**，
+其余配置（数据目录、验证码、UI 目录等）全部保持默认。
+
+不改向导的话，端口取 `manifest.service_port`（63065），两者默认值一致。
+
+> 换端口时三处保持一致：`fnos/manifest` 的 `service_port`、`fnos/ui/config` 的 `port`、
+> `fnos/agent2api.sc` 的端口。启动脚本按 `${port}`（向导）→ `${TRIM_SERVICE_PORT}`
+> （manifest）→ 63065 的顺序取值。
 >
-> 不要试图用 `${wizard_xxx}` 让用户在安装向导里选端口：`manifest.service_port` 只认纯数字
-> （带变量会让端口检查解析失败、服务起不来），`ui/config` 的 `port` 写变量在部分设备上
+> `ui/config` 的 `port` 用固定数字：`manifest.service_port` 只认纯数字（带变量会让
+> 端口检查解析失败、服务起不来），`ui/config` 的 `port` 写变量在部分设备上
 > 也不会被替换（桌面图标直接不生成）。
 
 ## 首次使用
