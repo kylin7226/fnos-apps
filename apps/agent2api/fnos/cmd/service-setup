@@ -1,5 +1,5 @@
 #!/bin/bash
-# Agent2API 原生模式启动声明。单端口，无向导，和 certimate 同构。
+# Agent2API 原生模式启动声明（打包结构参照 shuangji66/buildbot 的 fnpack/Agent2API）。
 LOG_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.log"
 PID_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.pid"
 
@@ -7,6 +7,27 @@ SERVICE_COMMAND="${TRIM_APPDEST}/bin/agent2api-server ${TRIM_PKGVAR}"
 SVC_CWD="${TRIM_PKGVAR}"
 # 首次启动要初始化数据库、建管理员账号，比普通静态服务慢一些
 SVC_WAIT_TIMEOUT=60
+
+# 端口持久化：向导（wizard/install 安装引导 + wizard/config 设置页）的
+# port（管理面板）与 api_port（API 网关）写进 ${TRIM_PKGVAR}/ports.conf。
+# 之后每次 start 时启动脚本读这个文件，保证改过一次端口后长期生效——
+# 不依赖 fnOS 每次启动都重新注入向导变量。
+fnos_write_ports_conf() {
+    local pf="${TRIM_PKGVAR}/ports.conf"
+    {
+        echo "port=${port:-3065}"
+        echo "api_port=${api_port:-63065}"
+    } > "${pf}" 2>/dev/null || true
+    return 0
+}
+
+service_postinst() {
+    fnos_write_ports_conf
+}
+
+service_postconfig() {
+    fnos_write_ports_conf
+}
 
 # 兜底清理：PID 文件没能覆盖派生进程时，按精确进程名补刀。
 # 必须用 -x，否则 pkill -f agent2api 会误杀命令行里带 "agent2api" 字样的

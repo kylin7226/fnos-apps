@@ -16,10 +16,23 @@
 
 ### 怎么改
 
-两个端口都在**安装引导界面**里填（`wizard/install`：管理面板端口 + API 端口），
+两个端口都在**安装引导界面**里填（`wizard/install`：管理面板端口 `port` + API 端口 `api_port`），
 装完后应用中心「设置」按钮弹出的配置界面（`wizard/config`）也同样是这两个端口，随时可改。
 面板设了独立端口后，API 端口只服务 `/v1/*`，面板在面板端口上提供 `/` 与 `/api/*`。
 其余配置（数据目录、验证码、UI 目录等）全部保持上游默认，不需要动。
+
+### API 端口如何生效（保证生效的链路）
+
+1. 引导/设置界面提交 `port`、`api_port` → fnOS 把向导变量注入 cmd 脚本环境
+   （buildbot 的 `cmd/main` 同样直接读 `$port`）
+2. `cmd/service-setup` 的 `service_postinst`（安装）与 `service_postconfig`（改配置）
+   把两个端口写入 **`${TRIM_PKGVAR}/ports.conf`** 持久化
+3. 启动包装 `bin/agent2api-server` 每次启动时按
+   **环境变量（本次向导值）→ `ports.conf`（上次保存值）→ 默认 3065 / 63065** 取值，
+   导出为 `AGENT2API_PROXY_PORT` / `AGENT2API_PANEL_PORT`
+4. 二进制读这两个环境变量监听对应端口（日志里会打印 `[Config] API 端口: 63065`）
+
+即使 fnOS 重启服务时不重新注入向导变量，`ports.conf` 也保证端口长期生效。
 
 ## 首次使用
 
