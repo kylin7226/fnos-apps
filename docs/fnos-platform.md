@@ -330,7 +330,7 @@ fnOS **不通过 `docker compose` CLI 管理容器**，而是直接调 Docker AP
 
 所以「在 `service_postinst` 里写 `.env` 或 `sed` 改 compose」永远太晚——容器拿到的还是旧值。
 
-**唯一可行做法**：向导变量直接在 compose 的 `environment` 里用 `${wizard_字段:-默认值}` 引用。fnOS 在创建容器前会对 compose 做变量替换。
+**唯一可行做法**：向导变量直接在 compose 的 `environment` 里用 `${字段名:-默认值}` 引用（变量名 = wizard 的 `field` 名，`wizard_` 前缀不是自动加的——field 叫 `port` 就用 `${port}`，叫 `wizard_signups` 才用 `${wizard_signups}`）。fnOS 在创建容器前会对 compose 做变量替换。
 
 ```yaml
 environment:
