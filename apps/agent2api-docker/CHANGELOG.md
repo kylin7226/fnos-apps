@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.6.9-r4
+
+- **端口映射精简为 2 条**：删除重复声明的面板映射（`${panel_port}:${panel_port}`），只保留 `${TRIM_SERVICE_PORT}:${panel_port}`（宿主机 3066 → 容器面板端口）与 `${port}:${port}`（网关）。此前容器出现 3 条映射（63065、3066→63066、63066）
+
 ## 3.6.9-r3
 
 - **修复向导变量名**：对照上游官方 docker-compose.yml，compose 变量替换用的变量名就是 wizard 的 field 名（`port` / `panel_port`），不带 `wizard_` 前缀。此前写的 `${wizard_port}` / `${wizard_panel_port}` 取不到值、一直回落默认 3065/3066

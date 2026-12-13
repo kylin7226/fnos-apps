@@ -17,7 +17,6 @@ services:
     stop_grace_period: 65s
     ports:
       - "${TRIM_SERVICE_PORT}:${panel_port:-3066}"
-      - "${panel_port:-3066}:${panel_port:-3066}"
       - "${port:-3065}:${port:-3065}"
     environment:
       - TZ=Asia/Shanghai
