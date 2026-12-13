@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.9-r6
+
+- **修复桌面入口端口不跟随配置**：根因是 fnOS 桌面入口的 `ui/config` port 只认 wizard 里名为 `port` 的字段（buildbot 官方模板机制），此前 `port` 被用作网关端口、面板另起 `panel_port`，导致桌面入口无法跟随面板端口
+- 字段调整：`port`（label「管理面板端口」，默认 3066）= 桌面入口端口 = `AGENT2API_PANEL_PORT`；新增 `api_port`（label「Web/API 网关端口」，默认 3065）= `AGENT2API_PROXY_PORT`
+- `ui/config` 的 `port` 改为 `${port}`（裸字段名，buildbot 机制）；compose 用 `${wizard_port}` / `${wizard_api_port}`（docker-project 机制，真机验证带前缀）——两个替换通道不同
+- 设置页改管理面板端口后，桌面「常规 → 访问端口」同步变化
+
 ## 3.6.9-r5
 
 - **面板端口跟随修复**：真机验证 fnOS 对 compose 的变量替换带 `wizard_` 前缀（`${wizard_panel_port}` 生效、`${panel_port}` 回落默认）。容器侧端口恢复用 `${wizard_panel_port:-3066}`，设置页改管理面板端口后，容器内监听与宿主机绑定同步变化

@@ -2,12 +2,12 @@
 #
 # 注意：fnOS 不通过 `docker compose` CLI 管理容器，而是直接调用 Docker API。
 # 因此 env_file 会被忽略、同目录 .env 不会自动加载、容器在 install_callback
-# 之前就已创建。向导变量在 environment/ports 里用 ${wizard_字段名:-默认值} 引用
-# （真机验证：${wizard_panel_port} 会被替换成设置页的值，${panel_port} 不替换回落默认）。
+# 之前就已创建。向导变量在 compose 里用 ${wizard_字段名:-默认值} 引用
+# （真机验证：compose 必须用 wizard_ 前缀才会被替换）。
 #
 # 内外端口一致：容器内监听端口与宿主机映射端口取同一个向导变量——
-# port（Web/API 网关，默认 3065，AGENT2API_PROXY_PORT）与
-# panel_port（管理面板，默认 3066，AGENT2API_PANEL_PORT）。
+# port（管理面板，默认 3066，AGENT2API_PANEL_PORT，也是桌面入口端口）与
+# api_port（Web/API 网关，默认 3065，AGENT2API_PROXY_PORT）。
 # TRIM_SERVICE_PORT（= manifest.service_port 3066）保留为面板端口的兜底映射条目。
 services:
   agent2api:
@@ -16,12 +16,12 @@ services:
     # 优雅停机宽限（上游官方 compose 同款：进程内关停预算 55s，默认 10s 会 SIGKILL）
     stop_grace_period: 65s
     ports:
-      - "${TRIM_SERVICE_PORT}:${wizard_panel_port:-3066}"
-      - "${wizard_port:-3065}:${wizard_port:-3065}"
+      - "${TRIM_SERVICE_PORT}:${wizard_port:-3066}"
+      - "${wizard_api_port:-3065}:${wizard_api_port:-3065}"
     environment:
       - TZ=Asia/Shanghai
-      - AGENT2API_PROXY_PORT=${wizard_port:-3065}
-      - AGENT2API_PANEL_PORT=${wizard_panel_port:-3066}
+      - AGENT2API_PROXY_PORT=${wizard_api_port:-3065}
+      - AGENT2API_PANEL_PORT=${wizard_port:-3066}
       - AGENT2API_CAPTCHA_ENABLED=0
     volumes:
       - ${TRIM_PKGVAR:?}/data:/data

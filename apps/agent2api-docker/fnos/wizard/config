@@ -5,20 +5,20 @@
       {
         "type": "text",
         "field": "port",
-        "label": "端口",
-        "helpText": "Web/API 共用网关端口，客户端 base_url 使用此端口。",
-        "rules": [{"required": true, "message": "请输入内容"}],
-        "options": [],
-        "initValue": "3065"
-      },
-      {
-        "type": "text",
-        "field": "panel_port",
         "label": "管理面板端口",
-        "helpText": "Web 管理界面端口；与上面的端口相同时，面板与 API 共用。",
+        "helpText": "Web 管理界面端口，也是桌面入口的访问端口。默认 3066。",
         "rules": [{"required": true, "message": "请输入内容"}],
         "options": [],
         "initValue": "3066"
+      },
+      {
+        "type": "text",
+        "field": "api_port",
+        "label": "Web/API 网关端口",
+        "helpText": "OpenAI 兼容 API 端口，客户端 base_url 使用此端口。默认 3065。",
+        "rules": [{"required": true, "message": "请输入内容"}],
+        "options": [],
+        "initValue": "3065"
       }
     ]
   }
