@@ -247,7 +247,12 @@ check_app() {
         if [ -f "${compose}" ]; then
             grep -q 'container_name' "${compose}" || bad "compose 缺少 container_name（共享框架靠它查容器状态）"
             grep -q '${VERSION}' "${compose}" || bad "compose 的 image 未使用 \${VERSION} 占位符"
-            grep -q '${TRIM_SERVICE_PORT}' "${compose}" || bad "compose 端口未使用 \${TRIM_SERVICE_PORT}"
+            # 端口映射必须以变量形式引用（TRIM_SERVICE_PORT 或向导字段），不能写死：
+            #   - "${TRIM_SERVICE_PORT}:80"        系统分配端口（vaultwarden）
+            #   - "${port:-3066}:${port:-3066}"    向导变量，内外一致（agent2api-docker）
+            # fnOS 真机验证：compose 里引用名 == wizard 的 field 名，裸字段名也会替换。
+            grep -qE '^[[:space:]]*-[[:space:]]+"\$\{[A-Za-z_][A-Za-z0-9_]*' "${compose}" \
+                || bad "compose 端口映射未使用变量（\${TRIM_SERVICE_PORT} 或向导字段），写死端口无法跟随配置"
             grep -q 'env_file' <(grep -v '^[[:space:]]*#' "${compose}") \
                 && bad "compose 不能使用 env_file（fnOS 直接调 Docker API，会忽略它）"
             grep -q 'CHANGE_ME' <(grep -v '^[[:space:]]*#' "${compose}") \

@@ -11,14 +11,14 @@
 
 | 字段 | 界面标签 | 默认值 | 宿主机:容器映射 | 上游环境变量 |
 |---|---|---|---|---|
-| `port` | 管理面板端口 | `3066` | `${TRIM_SERVICE_PORT}:${wizard_port}`（宿主机 3066） | `AGENT2API_PANEL_PORT`（管理面板） |
-| `api_port` | Web/API 网关端口 | `3065` | `${wizard_api_port}:${wizard_api_port}` | `AGENT2API_PROXY_PORT`（Web/API 网关） |
+| `port` | 管理面板端口 | `3066` | `${port}:${port}`（内外一致） | `AGENT2API_PANEL_PORT`（管理面板） |
+| `api_port` | Web/API 网关端口 | `3065` | `${api_port}:${api_port}`（内外一致） | `AGENT2API_PROXY_PORT`（Web/API 网关） |
 
 - **桌面入口跟随 `port`**：fnOS 桌面入口的端口只认 wizard 里名为 `port` 的字段（buildbot 官方模板机制），所以把管理面板端口放在 `port` 字段，`ui/config` 写 `"port": "${port}"`。设置页改管理面板端口后，桌面「访问端口」同步变化。
-- **内外端口一致**：网关端口宿主机与容器取同一变量；面板宿主机侧固定 3066（`manifest.service_port`，桌面入口与启动前端口检查用），容器内监听跟随 `port`。
+- **内外端口一致**：宿主机映射端口与容器监听端口取同一个向导变量，改端口后两者同步变化。
 - 两个值**不同**时（默认）：`3065` 提供 `/v1` API，`3066` 提供管理面板和 `/api/*`。
 - 修改设置保存后 fnOS 重建容器，新端口立即生效（向导变量在容器创建前注入 compose，无需 `ports.conf`）。
-- 两个替换通道不同：compose 里用带前缀的 `${wizard_port}` / `${wizard_api_port}`（docker-project 机制，真机验证），ui/config 桌面入口用裸字段名 `${port}`（buildbot 模板机制）。
+- **变量引用规则（真机验证）**：compose 和 ui/config 里引用名必须 **== wizard 的 field 名**，fnOS 不会自动加 `wizard_` 前缀。本包 field 是 `port` / `api_port`，所以写 `${port}` / `${api_port}`。vaultwarden 写 `${wizard_signups}` 是因为它的 field 本身就带前缀。
 
 ## 首次使用
 

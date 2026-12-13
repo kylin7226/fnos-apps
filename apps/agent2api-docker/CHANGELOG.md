@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.9-r7
+
+- **修复容器内端口不生效**：根因是 r5 起 compose 里写了 `${wizard_port}` / `${wizard_api_port}`，但 wizard 的 field 名是 `port` / `api_port`（无前缀），fnOS 不会自动加 `wizard_` 前缀，变量取不到值回落默认 3065/3066
+- 规律（真机验证）：**compose 里的引用名必须 == wizard 的 field 名**——buildbot 模板 field=`port` 写 `${port}`、vaultwarden field=`wizard_signups` 写 `${wizard_signups}`，都是引用名=字段名。r3 截图也证明裸字段名能正确替换
+- compose 改用裸 `${port}` / `${api_port}`（面板端口因 r6 已占用 `port` 字段），两端口内外一致；ui/config 的 `${port}` 保持（界面已正常）
+- static-check.sh 放宽 compose 端口校验：接受任意变量形式（TRIM_SERVICE_PORT 或裸向导字段），不再强制 TRIM_SERVICE_PORT；lifecycle 12 项全通过
+
 ## 3.6.9-r6
 
 - **修复桌面入口端口不跟随配置**：根因是 fnOS 桌面入口的 `ui/config` port 只认 wizard 里名为 `port` 的字段（buildbot 官方模板机制），此前 `port` 被用作网关端口、面板另起 `panel_port`，导致桌面入口无法跟随面板端口

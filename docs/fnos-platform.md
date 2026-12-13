@@ -341,7 +341,7 @@ environment:
 其它约定：
 
 - 镜像 tag 用 `${VERSION}` 占位，构建时替换
-- 端口映射写 `"${TRIM_SERVICE_PORT}:<容器端口>"`
+- 端口映射有两种写法：系统分配 `"${TRIM_SERVICE_PORT}:<容器端口>"`（vaultwarden），或内外一致的向导变量 `"${port:-3066}:${port:-3066}"`（agent2api-docker）。后者同样遵守「引用名 = field 名」，两部分用同一变量即可让宿主机与容器端口一起跟随配置
 - 数据卷挂 `${TRIM_PKGVAR:?}/data:/data`（`:?` 保证变量为空时直接报错，而不是挂到根目录）
 - 必须写 `container_name`，共享框架靠它查容器状态
 
