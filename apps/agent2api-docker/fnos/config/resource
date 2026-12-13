@@ -1,0 +1,20 @@
+{
+    "port-config": {
+        "protocol-file": "agent2api-docker.sc"
+    },
+    "data-share": {
+        "shares": [
+            {
+                "name": "agent2api-docker"
+            }
+        ]
+    },
+    "docker-project": {
+        "projects": [
+            {
+                "name": "agent2api-docker",
+                "path": "docker"
+            }
+        ]
+    }
+}

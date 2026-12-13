@@ -1,0 +1,9 @@
+#!/bin/bash
+# Docker 模式：容器的创建与启停由 fnOS 平台接管（config/resource 的 docker-project），
+# 共享框架会自动识别并让 cmd/main 的 start/stop 成为空操作。
+# 两个端口（port / panel_port）由向导变量直接注入 compose 的 ports 映射，
+# 修改设置后 fnOS 重建容器即生效，无需 ports.conf。
+
+service_postinst() {
+    mkdir -p "${TRIM_PKGVAR}/data" 2>/dev/null || true
+}

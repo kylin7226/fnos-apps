@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "agent2api-docker.Application": {
+            "title": "Agent2API",
+            "desc": "AI 路由网关",
+            "icon": "images/{0}.png",
+            "type": "url",
+            "port": "3066",
+            "protocol": "http",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

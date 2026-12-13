@@ -1,0 +1,7 @@
+{
+    "defaults": {
+        "run-as": "package"
+    },
+    "username": "agent2api-docker",
+    "groupname": "agent2api-docker"
+}

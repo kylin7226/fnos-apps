@@ -1,0 +1,7 @@
+{
+    "type": "http",
+    "path": "/health",
+    "expect_status": [200],
+    "startup_timeout_seconds": 90,
+    "note": "网关端口 3065 与面板端口 3066 均提供 /health，健康检查走主端口 3065"
+}
