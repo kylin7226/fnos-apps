@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-13T06:49:38Z",
+  "generated_at": "2026-12-13T07:29:37Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -11,7 +11,7 @@
       "appname": "agent2api-docker",
       "file_prefix": "agent2api-docker",
       "display_name": "Agent2API (Docker)",
-      "description": "本地 AI 路由网关（Docker 版）：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。<br>安装引导与应用中心「设置」可配置两个端口：<b>Web/API 共用网关端口</b>默认 <b>3065</b>，<b>管理面板端口</b>默认 <b>3066</b>（上游 AGENT2API_PANEL_PORT）。面板打开 <b>http://飞牛IP:3066</b>，客户端 base_url 填 <b>http://飞牛IP:3065/v1</b>；两者改成相同值则共用。",
+      "description": "本地 AI 路由网关（Docker 版）：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。<br>安装引导与应用中心「设置」可配置两个端口：<b>管理面板端口</b>默认 <b>3066</b>（桌面入口跟随此端口，上游 AGENT2API_PANEL_PORT），<b>Web/API 网关端口</b>默认 <b>3065</b>（AGENT2API_PROXY_PORT）。面板打开 <b>http://飞牛IP:3066</b>，客户端 base_url 填 <b>http://飞牛IP:3065/v1</b>。",
       "version": "3.6.9",
       "fpk_version": "3.6.9-r5",
       "release_tag": "agent2api-docker/v3.6.9-r5",
