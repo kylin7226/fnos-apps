@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-13T03:26:05Z"
+    "updated_at": "2026-12-13T04:15:50Z"
   },
   "apps": {
     "agent2api": {
@@ -28,20 +28,20 @@
       "install_type": "package",
       "releases": {
         "3.6.9": {
-          "updated_at": "2026-12-13T03:25:53Z",
-          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 打包方案直接基于 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板\n- **两个端口都可在界面配置**：原「端口」`port` 默认 `3065`（Web/API 共用网关）；新增「管理面板端口」`panel_port` 默认 3066（上游 `AGENT2API_PANEL_PORT`）\n- **打包修订**: r2\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 默认 API `http://飞牛IP:3065/v1`，管理面板 `http://飞牛IP:3066`；两者相同则共用\n- 安装引导与应用中心「设置」均可修改；保存后写入 `ports.conf` 并立即重启生效\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **管理面板与 Web/API 端口均可配置**：保留原 `port`（标签「端口」，默认 3065）作为 Web/API 共用网关；新增 `panel_port`（标签「管理面板端口」，默认 3066）对应上游 `AGENT2API_PANEL_PORT`\n- 默认拆分为 API 3065 + 面板 3066；两者改成相同值时自动共用，保持 buildbot/上游单端口行为\n- 桌面图标跟随 `panel_port`；`.sc` 默认放行 3065/3066\n- 两个端口写入 `ports.conf`，设置保存后立即重启，启动时读取并导出 `AGENT2API_PROXY_PORT` / `AGENT2API_PANEL_PORT`\n\n**下载**:\n- [agent2api_3.6.9-r2_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r2/agent2api_3.6.9-r2_x86.fpk)\n- [agent2api_3.6.9-r2_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r2/agent2api_3.6.9-r2_arm.fpk)",
+          "updated_at": "2026-12-13T04:15:37Z",
+          "changelog": "自动构建的 fnOS 安装包\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 打包方案直接基于 [shuangji66/buildbot](https://github.com/shuangji66/buildbot) 的 Agent2API 模板\n- **两个端口都可在界面配置**：原「端口」`port` 默认 `3065`（Web/API 共用网关）；新增「管理面板端口」`panel_port` 默认 3066（上游 `AGENT2API_PANEL_PORT`）\n- **打包修订**: r3\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 默认 API `http://飞牛IP:3065/v1`，管理面板 `http://飞牛IP:3066`；两者相同则共用\n- 安装引导与应用中心「设置」均可修改；保存后写入 `ports.conf` 并立即重启生效\n- 上游为 **AGPL-3.0**，本包只重新组织目录、不修改代码，许可证原文随包附带（`LICENSE`），源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **修复桌面图标不显示**：`ui/config` 的 `port` 从 `${panel_port}` 改回固定数字 `3066`（与 `manifest.service_port` 一致）。部分设备上 fnOS 不替换 `ui/config` 里的向导变量，`port` 非法导致桌面入口不生成\n- 端口配置不受影响：安装引导/设置页仍可改 `port` 与 `panel_port`，经 `ports.conf` 持久化生效；桌面入口固定打开 3066（改过面板端口后桌面图标打开的是默认 3066，需按新端口访问）\n- README 新增 HTTPS 方案：上游不内置 TLS，推荐 Nginx 反代终结 TLS（含 SSE `/api/panel/events` 关缓冲与 gzip 的参考配置）\n\n**下载**:\n- [agent2api_3.6.9-r3_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r3/agent2api_3.6.9-r3_x86.fpk)\n- [agent2api_3.6.9-r3_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r3/agent2api_3.6.9-r3_arm.fpk)",
           "packages": {
             "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r2/agent2api_3.6.9_arm.fpk",
-              "size": 29539351,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r3/agent2api_3.6.9_arm.fpk",
+              "size": 29539858,
               "size_mb": 28.17,
-              "sha256": "69af1e4daa1bc87629889d4196d4173a47eadb4152de436eb20b319fd60cdde7"
+              "sha256": "67df025419c49214cac06099e886cfe8d6a11a715abb5103cad48327c4fd36d4"
             },
             "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r2/agent2api_3.6.9_x86.fpk",
-              "size": 31039384,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api/v3.6.9-r3/agent2api_3.6.9_x86.fpk",
+              "size": 31040137,
               "size_mb": 29.6,
-              "sha256": "19187a0b7b01f0aca757d1ab161a3452c785f96fc518528a4960f2c0167acc6e"
+              "sha256": "dd079d90e9a9c6bc2c7bfc056ec49205c514feb2dbf6af70e18958ab15651ab4"
             }
           }
         },
@@ -64,7 +64,7 @@
           }
         }
       },
-      "updated_at": "2026-12-13T03:25:53Z",
+      "updated_at": "2026-12-13T04:15:37Z",
       "first_release_at": "2026-12-12T15:25:14Z",
       "download_count": 5
     },
