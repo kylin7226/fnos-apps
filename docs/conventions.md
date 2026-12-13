@@ -56,7 +56,7 @@ scripts/apps/<slug>/
 | 端口 | 应用 | 端口 | 应用 |
 |------|------|------|------|
 | 8384 | syncthing | 8880 | vaultwarden |
-| 57701 | certimate | 3065 + 3066 | agent2api（Web/API 网关 3065，管理面板 3066，界面可配）；agent2api-docker 同端口复用（Docker 模式，二选一安装） |
+| 57701 | certimate | 3065 + 3066 | agent2api-docker（Web/API 网关 3065，管理面板 3066，界面可配，Docker 模式） |
 
 规则：
 

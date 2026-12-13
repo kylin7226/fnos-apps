@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.9-r2
+
+- **内外端口一致**：容器内监听端口改为与宿主机映射端口相同（`AGENT2API_PROXY_PORT`/`AGENT2API_PANEL_PORT` 与 `ports` 取同一向导变量），界面上改端口后容器内监听同步变化
+- 移除原生（native）版本 `agent2api`，本仓库只保留 Docker 模式
+
 ## 3.6.9-r1
 
 - **修复管理面板端口不生效**：compose 的面板映射从 `${TRIM_SERVICE_PORT}`（来自 manifest 固定 3066，不随界面变化）改为 `${wizard_panel_port:-3066}`，设置页改面板端口后重建容器即生效

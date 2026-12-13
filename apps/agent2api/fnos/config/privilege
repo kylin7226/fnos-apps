@@ -1,7 +1,0 @@
-{
-    "defaults": {
-        "run-as": "package"
-    },
-    "username": "agent2api",
-    "groupname": "agent2api"
-}

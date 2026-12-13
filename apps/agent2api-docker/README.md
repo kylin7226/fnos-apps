@@ -9,15 +9,16 @@
 
 安装引导（`wizard/install`）和应用中心「设置」（`wizard/config`）均包含两个端口输入框：
 
-| 字段 | 界面标签 | 默认值 | 宿主机映射 | 容器内端口 |
+| 字段 | 界面标签 | 默认值 | 宿主机:容器映射 | 上游环境变量 |
 |---|---|---|---|---|
-| `port` | 端口 | `3065` | `${wizard_port}` → 3065 | `AGENT2API_PROXY_PORT`（Web/API 网关） |
-| `panel_port` | 管理面板端口 | `3066` | `${wizard_panel_port}` → 3066 | `AGENT2API_PANEL_PORT`（管理面板） |
+| `port` | 端口 | `3065` | `${wizard_port}:${wizard_port}` | `AGENT2API_PROXY_PORT`（Web/API 网关） |
+| `panel_port` | 管理面板端口 | `3066` | `${wizard_panel_port}:${wizard_panel_port}` | `AGENT2API_PANEL_PORT`（管理面板） |
 
+- **内外端口一致**：容器内监听端口与宿主机映射端口取同一个向导变量，界面上填多少，容器内就监听多少。
 - 两个值**不同**时（默认）：`3065` 提供 `/v1` API，`3066` 提供管理面板和 `/api/*`。
 - 两个值**相同**时：两条 `ports` 映射到同一宿主机端口，Docker 接受重复绑定，面板与 `/v1` 共用该端口。
 - 修改设置保存后 fnOS 重建容器，新端口立即生效（向导变量在容器创建前注入 compose，无需 `ports.conf`）。
-- compose 里面板映射声明为 `${wizard_panel_port:-3066}:3066`，并保留 `${TRIM_SERVICE_PORT}:3066` 兜底条目（`manifest.service_port` 固定 3066，供桌面入口与启动前端口检查使用）。
+- compose 里保留 `${TRIM_SERVICE_PORT}:${wizard_panel_port:-3066}` 兜底条目（`manifest.service_port` 固定 3066，供桌面入口与启动前端口检查使用）。
 
 ## 首次使用
 
