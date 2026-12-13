@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.6.8-r9
+## 3.6.9
 
 - **按最新原始需求重置**：打包方案直接基于 `shuangji66/buildbot` 的 `fnpack/Agent2API`
 - **原有配置界面不变**：保留 `port`（标签「端口」，`initValue: "3065"`）
