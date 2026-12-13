@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-13T04:15:50Z"
+    "updated_at": "2026-12-13T05:01:16Z"
   },
   "apps": {
     "agent2api": {
@@ -66,7 +66,26 @@
       },
       "updated_at": "2026-12-13T04:15:37Z",
       "first_release_at": "2026-12-12T15:25:14Z",
-      "download_count": 5
+      "download_count": 8
+    },
+    "agent2api-docker": {
+      "display_name": "Agent2API (Docker)",
+      "app_type": "docker",
+      "platform": [
+        "x86",
+        "arm"
+      ],
+      "desc": "本地 AI 路由网关（Docker 版）：复用各家 AI 客户端的登录态，用一个 base_url 调用 50+ 家模型额度，统一 OpenAI / Anthropic / 生图接口，多账号选路、签到、余额与请求报表一体管理。<br>安装引导与应用中心「设置」可配置两个端口：<b>Web/API 共用网关端口</b>默认 <b>3065</b>，<b>管理面板端口</b>默认 <b>3066</b>（上游 AGENT2API_PANEL_PORT）。面板打开 <b>http://飞牛IP:3066</b>，客户端 base_url 填 <b>http://飞牛IP:3065/v1</b>；两者改成相同值则共用。",
+      "author": "aimod-cc",
+      "distributor": "kylin7226",
+      "homepage": "https://github.com/aimod-cc/Agent2API",
+      "license": "MIT",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/agent2api-docker/fnos/ICON_256.PNG",
+      "service_port": 3066,
+      "categories": [
+        "AI"
+      ],
+      "install_type": "package"
     },
     "certimate": {
       "display_name": "Certimate",
