@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-13T06:27:21Z"
+    "updated_at": "2026-12-13T06:49:41Z"
   },
   "apps": {
     "agent2api-docker": {
@@ -28,26 +28,26 @@
       "install_type": "package",
       "releases": {
         "3.6.9": {
-          "updated_at": "2026-12-13T06:27:08Z",
-          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- **打包修订**: r4\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **端口映射精简为 2 条**：删除重复声明的面板映射（`${panel_port}:${panel_port}`），只保留 `${TRIM_SERVICE_PORT}:${panel_port}`（宿主机 3066 → 容器面板端口）与 `${port}:${port}`（网关）。此前容器出现 3 条映射（63065、3066→63066、63066）\n\n**下载**:\n- [agent2api-docker_3.6.9-r4_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r4/agent2api-docker_3.6.9-r4_x86.fpk)\n- [agent2api-docker_3.6.9-r4_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r4/agent2api-docker_3.6.9-r4_arm.fpk)",
+          "updated_at": "2026-12-13T06:49:28Z",
+          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- **打包修订**: r5\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **面板端口跟随修复**：真机验证 fnOS 对 compose 的变量替换带 `wizard_` 前缀（`${wizard_panel_port}` 生效、`${panel_port}` 回落默认）。容器侧端口恢复用 `${wizard_panel_port:-3066}`，设置页改管理面板端口后，容器内监听与宿主机绑定同步变化\n- 保持 2 条映射：`${TRIM_SERVICE_PORT}:${wizard_panel_port:-3066}`（桌面入口 3066 → 面板）与 `${wizard_port:-3065}:${wizard_port:-3065}`（API 网关）\n\n**下载**:\n- [agent2api-docker_3.6.9-r5_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9-r5_x86.fpk)\n- [agent2api-docker_3.6.9-r5_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9-r5_arm.fpk)",
           "packages": {
             "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r4/agent2api-docker_3.6.9_arm.fpk",
-              "size": 36122,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9_arm.fpk",
+              "size": 36138,
               "size_mb": 0.03,
-              "sha256": "8aff6677e723c2fb2cd6ef2ff7598538684afcdfd7e0a8bb9bb9807c7ead62a4"
+              "sha256": "84ef999aceecd4f4cc5f8a0e2773974e0688f9e70246f5f00406e9792124429e"
             },
             "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r4/agent2api-docker_3.6.9_x86.fpk",
-              "size": 36120,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9_x86.fpk",
+              "size": 36140,
               "size_mb": 0.03,
-              "sha256": "88de98f86e4c3c76f2a5eab00a3d05a69563cf8878a9d2a9d30278d2849a04c4"
+              "sha256": "381a29299e447ab02c8c65d1e6096b4ee93b15c026d1efc2f26f0628ffa17ee2"
             }
           }
         }
       },
-      "updated_at": "2026-12-13T06:27:08Z",
-      "first_release_at": "2026-12-13T06:27:08Z"
+      "updated_at": "2026-12-13T06:49:28Z",
+      "first_release_at": "2026-12-13T06:49:28Z"
     },
     "certimate": {
       "display_name": "Certimate",
