@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-13T05:01:16Z"
+    "updated_at": "2026-12-13T05:01:56Z"
   },
   "apps": {
     "agent2api": {
@@ -85,7 +85,29 @@
       "categories": [
         "AI"
       ],
-      "install_type": "package"
+      "install_type": "package",
+      "releases": {
+        "3.6.9": {
+          "updated_at": "2026-12-13T05:01:38Z",
+          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- Docker 模式首发：载荷为 compose（镜像 `aimodcc/agent2api`），安装引导与设置页提供两个端口——Web/API 网关端口（默认 3065）与管理面板端口（默认 3066），经向导变量注入 compose 的 ports 映射\n\n**下载**:\n- [agent2api-docker_3.6.9_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9/agent2api-docker_3.6.9_x86.fpk)\n- [agent2api-docker_3.6.9_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9/agent2api-docker_3.6.9_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9/agent2api-docker_3.6.9_arm.fpk",
+              "size": 35929,
+              "size_mb": 0.03,
+              "sha256": "9cf048dacf8ef88434e86644ca4fa27c6f02ff9753ece0b80923a1ca9be067e3"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9/agent2api-docker_3.6.9_x86.fpk",
+              "size": 35926,
+              "size_mb": 0.03,
+              "sha256": "1a3b986152d625295bd864f980dd6c54ffaf05d32cacca440115307ced3fbecd"
+            }
+          }
+        }
+      },
+      "updated_at": "2026-12-13T05:01:38Z",
+      "first_release_at": "2026-12-13T05:01:38Z"
     },
     "certimate": {
       "display_name": "Certimate",
