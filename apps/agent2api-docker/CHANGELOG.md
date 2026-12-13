@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.9-r5
+
+- **面板端口跟随修复**：真机验证 fnOS 对 compose 的变量替换带 `wizard_` 前缀（`${wizard_panel_port}` 生效、`${panel_port}` 回落默认）。容器侧端口恢复用 `${wizard_panel_port:-3066}`，设置页改管理面板端口后，容器内监听与宿主机绑定同步变化
+- 保持 2 条映射：`${TRIM_SERVICE_PORT}:${wizard_panel_port:-3066}`（桌面入口 3066 → 面板）与 `${wizard_port:-3065}:${wizard_port:-3065}`（API 网关）
+
 ## 3.6.9-r4
 
 - **端口映射精简为 2 条**：删除重复声明的面板映射（`${panel_port}:${panel_port}`），只保留 `${TRIM_SERVICE_PORT}:${panel_port}`（宿主机 3066 → 容器面板端口）与 `${port}:${port}`（网关）。此前容器出现 3 条映射（63065、3066→63066、63066）

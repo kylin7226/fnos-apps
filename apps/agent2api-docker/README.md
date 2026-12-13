@@ -3,7 +3,7 @@
 本地 AI 路由网关的 Docker 模式打包：载荷为 `docker-compose.yaml`（仅几十 KB），容器镜像由 fnOS 在安装时从 Docker Hub 拉取（`aimodcc/agent2api`）。
 
 - 上游项目：[aimod-cc/Agent2API](https://github.com/aimod-cc/Agent2API)（AGPL-3.0）
-- 与原生版 `agent2api` 是**两个独立应用**（`appname` 不同），可同时安装
+- 本仓库的 Agent2API 只有 Docker 模式这一个应用（`appname` 为 `agent2api-docker`）
 
 ## 配置界面（两个端口）
 
@@ -11,14 +11,14 @@
 
 | 字段 | 界面标签 | 默认值 | 宿主机:容器映射 | 上游环境变量 |
 |---|---|---|---|---|
-| `port` | 端口 | `3065` | `${port}:${port}` | `AGENT2API_PROXY_PORT`（Web/API 网关） |
-| `panel_port` | 管理面板端口 | `3066` | `${TRIM_SERVICE_PORT}:${panel_port}`（宿主机 3066） | `AGENT2API_PANEL_PORT`（管理面板） |
+| `port` | 端口 | `3065` | `${wizard_port}:${wizard_port}` | `AGENT2API_PROXY_PORT`（Web/API 网关） |
+| `panel_port` | 管理面板端口 | `3066` | `${TRIM_SERVICE_PORT}:${wizard_panel_port}`（宿主机 3066） | `AGENT2API_PANEL_PORT`（管理面板） |
 
 - **内外端口一致**：网关端口宿主机与容器取同一变量；面板端口宿主机侧固定 3066（`manifest.service_port`，桌面入口用），容器内监听跟随 `panel_port`。
 - 两个值**不同**时（默认）：`3065` 提供 `/v1` API，`3066` 提供管理面板和 `/api/*`。
 - 两个值**相同**时：两条 `ports` 映射到同一宿主机端口，Docker 接受重复绑定，面板与 `/v1` 共用该端口。
 - 修改设置保存后 fnOS 重建容器，新端口立即生效（向导变量在容器创建前注入 compose，无需 `ports.conf`）。
-- compose 变量替换用的变量名就是 wizard 的 field 名（`port` / `panel_port`，不带 `wizard_` 前缀，与上游官方 compose 一致）。
+- compose 变量替换用的变量名带 `wizard_` 前缀（`${wizard_port}` / `${wizard_panel_port}`，真机验证）。
 
 ## 首次使用
 
