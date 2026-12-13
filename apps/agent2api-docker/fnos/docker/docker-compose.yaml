@@ -13,6 +13,7 @@ services:
     container_name: agent2api-docker
     ports:
       - "${TRIM_SERVICE_PORT}:3066"
+      - "${wizard_panel_port:-3066}:3066"
       - "${wizard_port:-3065}:3065"
     environment:
       - TZ=Asia/Shanghai

@@ -12,12 +12,12 @@
 | 字段 | 界面标签 | 默认值 | 宿主机映射 | 容器内端口 |
 |---|---|---|---|---|
 | `port` | 端口 | `3065` | `${wizard_port}` → 3065 | `AGENT2API_PROXY_PORT`（Web/API 网关） |
-| `panel_port` | 管理面板端口 | `3066` | `${TRIM_SERVICE_PORT}` → 3066 | `AGENT2API_PANEL_PORT`（管理面板） |
+| `panel_port` | 管理面板端口 | `3066` | `${wizard_panel_port}` → 3066 | `AGENT2API_PANEL_PORT`（管理面板） |
 
 - 两个值**不同**时（默认）：`3065` 提供 `/v1` API，`3066` 提供管理面板和 `/api/*`。
-- 两个值**相同**时：compose 的两条 `ports` 映射到同一宿主机端口，fnOS 取先声明的 `TRIM_SERVICE_PORT`（即 `panel_port`，3066）生效，面板与 `/v1` 共用该端口。
+- 两个值**相同**时：两条 `ports` 映射到同一宿主机端口，Docker 接受重复绑定，面板与 `/v1` 共用该端口。
 - 修改设置保存后 fnOS 重建容器，新端口立即生效（向导变量在容器创建前注入 compose，无需 `ports.conf`）。
-- `manifest.service_port` 取 `panel_port`（3066）：桌面入口打开管理面板，启动前端口检查也用它；`port`（3065）作为额外端口写进 `.sc` 放行。
+- compose 里面板映射声明为 `${wizard_panel_port:-3066}:3066`，并保留 `${TRIM_SERVICE_PORT}:3066` 兜底条目（`manifest.service_port` 固定 3066，供桌面入口与启动前端口检查使用）。
 
 ## 首次使用
 
