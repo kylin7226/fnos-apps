@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.6.9-r3
+
+- **修复向导变量名**：对照上游官方 docker-compose.yml，compose 变量替换用的变量名就是 wizard 的 field 名（`port` / `panel_port`），不带 `wizard_` 前缀。此前写的 `${wizard_port}` / `${wizard_panel_port}` 取不到值、一直回落默认 3065/3066
+- 对齐官方 compose：补 `stop_grace_period: 65s`（优雅停机宽限）
+
 ## 3.6.9-r2
 
 - **内外端口一致**：容器内监听端口改为与宿主机映射端口相同（`AGENT2API_PROXY_PORT`/`AGENT2API_PANEL_PORT` 与 `ports` 取同一向导变量），界面上改端口后容器内监听同步变化
