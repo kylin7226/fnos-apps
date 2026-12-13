@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.6.9-r3
+
+- **修复桌面图标不显示**：`ui/config` 的 `port` 从 `${panel_port}` 改回固定数字 `3066`（与 `manifest.service_port` 一致）。部分设备上 fnOS 不替换 `ui/config` 里的向导变量，`port` 非法导致桌面入口不生成
+- 端口配置不受影响：安装引导/设置页仍可改 `port` 与 `panel_port`，经 `ports.conf` 持久化生效；桌面入口固定打开 3066（改过面板端口后桌面图标打开的是默认 3066，需按新端口访问）
+- README 新增 HTTPS 方案：上游不内置 TLS，推荐 Nginx 反代终结 TLS（含 SSE `/api/panel/events` 关缓冲与 gzip 的参考配置）
+
 ## 3.6.9-r2
 
 - **管理面板与 Web/API 端口均可配置**：保留原 `port`（标签「端口」，默认 3065）作为 Web/API 共用网关；新增 `panel_port`（标签「管理面板端口」，默认 3066）对应上游 `AGENT2API_PANEL_PORT`

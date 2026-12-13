@@ -36,6 +36,48 @@
 3. 在「网关密钥」页创建一个 key。
 4. 客户端把 `base_url` 填成 `http://<飞牛IP>:3065/v1`（或配置的 `port`），key 填上一步生成的。
 
+## HTTPS 方案
+
+上游 Agent2API 二进制**不内置 TLS**（监听纯 HTTP），官方推荐用**反向代理终结 TLS**后转发（见上游 [Installation & deployment](https://github.com/aimod-cc/Agent2API/blob/main/docs/install.en.md) 的 Reverse proxy 章节）。在 fnOS 上有两种做法：
+
+1. **fnOS 自带网关（最简单）**：应用中心打开应用时走系统桌面入口，桌面入口的 `protocol` 留空由系统自适应；局域网内一般用 `http://<飞牛IP>:3066` 即可，无需 HTTPS。
+2. **自建反向代理（对外网/域名访问）**：在 NAS 上跑一个 Nginx（Docker 或 fnOS 应用中心安装），监听 443 配好证书后反代到 3065/3066。上游对代理有两个要求：
+   - `/api/panel/events` 是 SSE 长连接（每 15s 心跳），需关闭代理缓冲与 gzip（`proxy_buffering off; proxy_cache off; gzip off;`），并设 `proxy_read_timeout 3600s`；
+   - `/health` 需原样转发（3.6.3+ 面板端口也提供 `/health`，分端口部署时两个端口都可代理）。
+
+   参考配置（单入口代理网关端口，面板经 `/v1` 同源访问时）：
+
+   ```nginx
+   location / {
+       proxy_pass http://127.0.0.1:3065;
+       proxy_http_version 1.1;
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_set_header Upgrade $http_upgrade;
+       proxy_set_header Connection $http_connection;
+       proxy_read_timeout 3600s;
+       proxy_send_timeout 3600s;
+   }
+   location = /api/panel/events {
+       proxy_pass http://127.0.0.1:3065;
+       proxy_http_version 1.1;
+       proxy_set_header Connection "";
+       proxy_set_header Host $host;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Forwarded-Proto $scheme;
+       proxy_buffering off;
+       proxy_cache off;
+       gzip off;
+       proxy_read_timeout 3600s;
+       proxy_send_timeout 3600s;
+   }
+   ```
+
+   拆端口部署（3065 + 3066）时，为两个端口各配一个 `server`（如 `https://nas:443` → 3066 面板、`https://nas:8443` → 3065 API），客户端 `base_url` 填 HTTPS 的 API 入口。
+
 ## 数据与日志
 
 | 内容 | 位置 |
