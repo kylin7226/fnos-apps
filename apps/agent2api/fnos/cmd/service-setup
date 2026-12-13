@@ -1,22 +1,24 @@
 #!/bin/bash
-# Agent2API 原生模式启动声明（打包结构参照 shuangji66/buildbot 的 fnpack/Agent2API）。
+# Agent2API 原生模式启动声明（结构参照 shuangji66/buildbot 的 fnpack/Agent2API）。
 LOG_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.log"
 PID_FILE="${TRIM_PKGVAR}/${TRIM_APPNAME}.pid"
 
 SERVICE_COMMAND="${TRIM_APPDEST}/bin/agent2api-server ${TRIM_PKGVAR}"
 SVC_CWD="${TRIM_PKGVAR}"
-# 首次启动要初始化数据库、建管理员账号，比普通静态服务慢一些
 SVC_WAIT_TIMEOUT=60
 
-# 端口持久化：向导（wizard/install 安装引导 + wizard/config 设置页）的
-# port（管理面板）与 api_port（API 网关）写进 ${TRIM_PKGVAR}/ports.conf。
-# 之后每次 start 时启动脚本读这个文件，保证改过一次端口后长期生效——
-# 不依赖 fnOS 每次启动都重新注入向导变量。
+# 持久化两个端口，保证重启后仍生效。
+# 保留 buildbot 原有字段 port；新增 api_port（默认均为 3065）。
+# 若某次回调没有注入变量，保留上次保存的值，避免升级时被默认值覆盖。
 fnos_write_ports_conf() {
-    local pf="${TRIM_PKGVAR}/ports.conf"
+    local pf="${TRIM_PKGVAR}/ports.conf" saved_port="" saved_api_port=""
+    if [ -r "${pf}" ]; then
+        saved_port="$(sed -n 's/^port=//p' "${pf}" | head -1)"
+        saved_api_port="$(sed -n 's/^api_port=//p' "${pf}" | head -1)"
+    fi
     {
-        echo "port=${port:-3065}"
-        echo "api_port=${api_port:-63065}"
+        printf 'port=%s\n' "${port:-${saved_port:-3065}}"
+        printf 'api_port=%s\n' "${api_port:-${saved_api_port:-3065}}"
     } > "${pf}" 2>/dev/null || true
     return 0
 }
@@ -27,6 +29,9 @@ service_postinst() {
 
 service_postconfig() {
     fnos_write_ports_conf
+    # 设置页保存后立即重启，让新端口马上监听；不只等用户下次手动启动。
+    fnos_daemon_stop
+    fnos_daemon_start
 }
 
 # 兜底清理：PID 文件没能覆盖派生进程时，按精确进程名补刀。

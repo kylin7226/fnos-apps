@@ -1,8 +1,7 @@
 name: Debug Agent2API
 
-# 诊断用：在 Linux（Ubuntu 24.04，与 fnOS 的 Debian 12 同代）里按安装包的
-# 启动环境跑一遍上游二进制，把真实报错抓出来。
-# 纯手动触发，不参与构建流程，也不产出任何安装包。
+# 用真实 Linux 二进制验证安装包的端口生效链路：
+# 向导变量 → ports.conf → 启动包装 → 实际监听。
 on:
   workflow_dispatch:
     inputs:
@@ -23,70 +22,67 @@ jobs:
             "https://github.com/aimod-cc/Agent2API/releases/download/v${V}/agent2api-server-linux-amd64.tar.gz"
           mkdir -p /tmp/a2a
           tar -xzf pkg.tar.gz -C /tmp/a2a
-          ls -la /tmp/a2a
-          file /tmp/a2a/agent2api-server
 
-      - name: 按安装包的环境启动
+      - uses: actions/checkout@v4
+
+      - name: 验证双端口、持久化与默认单端口
         run: |
-          set -uo pipefail
-          export HOME=/tmp/data
-          export TZ=Asia/Shanghai
-          export AGENT2API_HOST=0.0.0.0
-          export AGENT2API_PROXY_PORT=63065
-          export AGENT2API_PANEL_PORT=3065
-          export AGENT2API_PROXY_HOME=/tmp/data/data
-          export AGENT2API_UI_DIR=/tmp/a2a/ui
-          export AGENT2API_CAPTCHA_ENABLED=0
-          export AGENT2API_SELF_UPDATE=0
-          export AGENT2API_SYSTEMD_UPDATE=0
-          export AGENT2API_LOG_FILE=/tmp/data/logs/server.log
-          mkdir -p "$AGENT2API_PROXY_HOME" "$(dirname "$AGENT2API_LOG_FILE")"
+          set -euo pipefail
+          WRAP="$PWD/apps/agent2api/fnos/bin/agent2api-server"
+          PID=""
+          cleanup() {
+            if [ -n "${PID}" ] && kill -0 "${PID}" 2>/dev/null; then
+              kill "${PID}" 2>/dev/null || true
+              wait "${PID}" 2>/dev/null || true
+            fi
+          }
+          trap cleanup EXIT
 
-          cd /tmp/a2a
-          ./agent2api-server > /tmp/stdout.log 2>&1 &
+          wait_health() {
+            local port="$1" i
+            for i in $(seq 1 40); do
+              if curl -fsS -m 2 "http://127.0.0.1:${port}/health" >/dev/null 2>&1; then
+                echo "health OK on ${port} after ${i}s"
+                return 0
+              fi
+              if ! kill -0 "${PID}" 2>/dev/null; then
+                echo "进程已退出"
+                cat /tmp/a2a-test.log || true
+                return 1
+              fi
+              sleep 1
+            done
+            cat /tmp/a2a-test.log || true
+            return 1
+          }
+
+          echo "===== 场景 1：向导变量指定两个不同端口 ====="
+          rm -rf /tmp/a2a-dual && mkdir -p /tmp/a2a-dual
+          env port=13065 api_port=16365 \
+            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-dual TRIM_SERVICE_PORT=3065 \
+            sh "${WRAP}" /tmp/a2a-dual > /tmp/a2a-test.log 2>&1 &
           PID=$!
-          echo "started pid=${PID}"
+          wait_health 16365
+          wait_health 13065
+          ss -ltn | grep -E ':(13065|16365)\b'
+          cleanup; PID=""
 
-          for i in $(seq 1 40); do
-            if curl -fsS -m 2 "http://127.0.0.1:63065/health" >/dev/null 2>&1; then
-              echo "health OK after ${i}s"
-              break
-            fi
-            if ! kill -0 "${PID}" 2>/dev/null; then
-              echo "进程已退出（第 ${i}s）"
-              break
-            fi
-            sleep 1
-          done
+          echo "===== 场景 2：无向导变量，从 ports.conf 恢复 ====="
+          printf 'port=13065\napi_port=16365\n' > /tmp/a2a-dual/ports.conf
+          env -u port -u api_port \
+            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-dual TRIM_SERVICE_PORT=3065 \
+            sh "${WRAP}" /tmp/a2a-dual > /tmp/a2a-test.log 2>&1 &
+          PID=$!
+          wait_health 16365
+          wait_health 13065
+          cleanup; PID=""
 
-          echo "===== 进程是否存活 ====="
-          kill -0 "${PID}" 2>/dev/null && echo "alive" || echo "dead"
-
-          echo "===== stdout / stderr ====="
-          cat /tmp/stdout.log 2>/dev/null || echo "(空)"
-
-          echo "===== 应用自身日志 ====="
-          cat /tmp/data/logs/server.log 2>/dev/null | tail -80 || echo "(无)"
-
-          echo "===== 监听端口 ====="
-          (ss -ltnp 2>/dev/null || netstat -ltnp 2>/dev/null) | head -25
-
-          echo "===== HTTP 探测 ====="
-          curl -s -o /dev/null -w "63065 /health -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/health" || echo "63065 /health 失败"
-          curl -s -o /dev/null -w "63065 /       -> %{http_code}\n" -m 3 "http://127.0.0.1:63065/" || echo "63065 / 失败"
-          curl -s -o /dev/null -w "3065  /       -> %{http_code}\n" -m 3 "http://127.0.0.1:3065/" || echo "3065 / 失败"
-
-      - name: 再试一次：只给最小环境
-        run: |
-          set -uo pipefail
-          pkill -f agent2api-server 2>/dev/null || true
-          sleep 1
-          rm -rf /tmp/data2 && mkdir -p /tmp/data2
-          cd /tmp/a2a
-          HOME=/tmp/data2 AGENT2API_PROXY_PORT=63065 AGENT2API_PROXY_HOME=/tmp/data2 \
-            timeout 25 ./agent2api-server > /tmp/stdout2.log 2>&1
-          echo "exit=$?"
-          echo "===== 最小环境下的输出 ====="
-          cat /tmp/stdout2.log 2>/dev/null || echo "(空)"
-          echo "===== 数据目录 ====="
-          find /tmp/data2 -maxdepth 2 | head -30
+          echo "===== 场景 3：默认 3065，单端口与 buildbot 一致 ====="
+          rm -rf /tmp/a2a-single && mkdir -p /tmp/a2a-single
+          env -u port -u api_port \
+            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-single TRIM_SERVICE_PORT=3065 \
+            sh "${WRAP}" /tmp/a2a-single > /tmp/a2a-test.log 2>&1 &
+          PID=$!
+          wait_health 3065
+          echo "===== 启动日志 ====="
+          cat /tmp/a2a-test.log

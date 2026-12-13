@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.6.8-r9
+
+- **按最新原始需求重置**：打包方案直接基于 `shuangji66/buildbot` 的 `fnpack/Agent2API`
+- **原有配置界面不变**：保留 `port`（标签「端口」，`initValue: "3065"`）
+- **新增 API 端口配置**：`api_port`（标签「API 端口」，`initValue: "3065"`），安装引导与设置页均有
+- 两个端口相同时保持 buildbot/上游单端口行为；不同时分别导出 `AGENT2API_PANEL_PORT` 与 `AGENT2API_PROXY_PORT`
+- **端口生效方式**：向导变量 → `ports.conf` 持久化 → 启动包装读取并导出；设置保存后立即重启
+- 移除此前 63065 相关设定，全部恢复为 3065
+
 ## 3.6.8-r7
 
 - **两个端口都进配置界面**：安装引导（`wizard/install`）与应用中心「设置」（`wizard/config`）

@@ -5,11 +5,11 @@
       {
         "type": "text",
         "field": "port",
-        "label": "管理面板端口",
+        "label": "端口",
         "rules": [
           {
             "required": true,
-            "message": "请输入端口号"
+            "message": "请输入内容"
           }
         ],
         "options": [],
@@ -22,11 +22,11 @@
         "rules": [
           {
             "required": true,
-            "message": "请输入端口号"
+            "message": "请输入内容"
           }
         ],
         "options": [],
-        "initValue": "63065"
+        "initValue": "3065"
       }
     ]
   }
