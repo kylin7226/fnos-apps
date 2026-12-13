@@ -8,7 +8,7 @@ on:
       version:
         description: 上游版本号（不带 v）
         required: true
-        default: "3.6.8"
+        default: "3.6.9"
 
 jobs:
   run:
@@ -58,31 +58,42 @@ jobs:
 
           echo "===== 场景 1：向导变量指定两个不同端口 ====="
           rm -rf /tmp/a2a-dual && mkdir -p /tmp/a2a-dual
-          env port=13065 api_port=16365 \
+          env port=13065 panel_port=14065 \
             TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-dual TRIM_SERVICE_PORT=3065 \
             sh "${WRAP}" /tmp/a2a-dual > /tmp/a2a-test.log 2>&1 &
           PID=$!
-          wait_health 16365
+          wait_health 14065
           wait_health 13065
-          ss -ltn | grep -E ':(13065|16365)\b'
+          ss -ltn | grep -E ':(13065|14065)\b'
           cleanup; PID=""
 
           echo "===== 场景 2：无向导变量，从 ports.conf 恢复 ====="
-          printf 'port=13065\napi_port=16365\n' > /tmp/a2a-dual/ports.conf
-          env -u port -u api_port \
+          printf 'port=13065\npanel_port=14065\n' > /tmp/a2a-dual/ports.conf
+          env -u port -u panel_port \
             TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-dual TRIM_SERVICE_PORT=3065 \
             sh "${WRAP}" /tmp/a2a-dual > /tmp/a2a-test.log 2>&1 &
           PID=$!
-          wait_health 16365
+          wait_health 14065
           wait_health 13065
           cleanup; PID=""
 
-          echo "===== 场景 3：默认 3065，单端口与 buildbot 一致 ====="
+          echo "===== 场景 3：默认 3065 网关 + 3066 面板 ====="
           rm -rf /tmp/a2a-single && mkdir -p /tmp/a2a-single
-          env -u port -u api_port \
-            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-single TRIM_SERVICE_PORT=3065 \
+          env -u port -u panel_port \
+            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-single TRIM_SERVICE_PORT=3066 \
             sh "${WRAP}" /tmp/a2a-single > /tmp/a2a-test.log 2>&1 &
           PID=$!
           wait_health 3065
+          wait_health 3066
+          ss -ltn | grep -E ':(3065|3066)\b'
+          cleanup; PID=""
+
+          echo "===== 场景 4：两个端口相同，单端口共用 ====="
+          rm -rf /tmp/a2a-shared && mkdir -p /tmp/a2a-shared
+          env port=15065 panel_port=15065 \
+            TRIM_APPDEST=/tmp/a2a TRIM_PKGVAR=/tmp/a2a-shared TRIM_SERVICE_PORT=15065 \
+            sh "${WRAP}" /tmp/a2a-shared > /tmp/a2a-test.log 2>&1 &
+          PID=$!
+          wait_health 15065
           echo "===== 启动日志 ====="
           cat /tmp/a2a-test.log

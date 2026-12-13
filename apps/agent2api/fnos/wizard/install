@@ -6,6 +6,7 @@
         "type": "text",
         "field": "port",
         "label": "端口",
+        "helpText": "Web/API 共用网关端口，客户端 base_url 使用此端口。",
         "rules": [
           {
             "required": true,
@@ -17,8 +18,9 @@
       },
       {
         "type": "text",
-        "field": "api_port",
-        "label": "API 端口",
+        "field": "panel_port",
+        "label": "管理面板端口",
+        "helpText": "Web 管理界面端口；与上面的端口相同时，面板与 API 共用。",
         "rules": [
           {
             "required": true,
@@ -26,7 +28,7 @@
           }
         ],
         "options": [],
-        "initValue": "3065"
+        "initValue": "3066"
       }
     ]
   }

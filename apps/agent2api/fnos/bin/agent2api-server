@@ -1,38 +1,37 @@
 #!/bin/sh
 # Agent2API 启动包装（基于 shuangji66/buildbot 的 fnpack/Agent2API）。
 #
-# buildbot 原有配置：port，默认 3065（管理面板/桌面入口）。
-# 新增配置：api_port，默认 3065（API 网关）。
+# 界面配置与上游环境变量的映射：
+#   port        → AGENT2API_PROXY_PORT（Web/API 共用网关，默认 3065）
+#   panel_port  → AGENT2API_PANEL_PORT（管理面板，默认 3066）
+# 两者相同时不设置 PANEL_PORT，保持上游/buildbot 的单端口行为。
 #
-# 端口生效链路：
+# 生效链路：
 #   引导/设置页 → fnOS 注入向导变量 → service_postinst/service_postconfig
-#   写入 ${TRIM_PKGVAR}/ports.conf → 本脚本每次启动读取 → 导出给二进制。
-#   取值优先级：当前向导变量 → ports.conf → 默认值 3065。
-#   设置保存后 service_postconfig 会立即重启服务，不必等下次手动启动。
-#
-# 两个端口相同时不设置 AGENT2API_PANEL_PORT，保持上游/buildbot 的单端口行为；
-# 不同时设置 AGENT2API_PANEL_PORT=$port，API 端口只服务 /v1/*。
+#   写入 ${TRIM_PKGVAR}/ports.conf → 每次启动读取 → 导出给二进制。
+#   取值优先级：当前向导变量 → ports.conf → 默认值。
+#   设置保存后 service_postconfig 立即重启服务。
 set -e
 
 APP_DIR="${TRIM_APPDEST}"
 DATA_DIR="${1:-${TRIM_PKGVAR}}"
 
 CONF_PORT=""
-CONF_API_PORT=""
+CONF_PANEL_PORT=""
 if [ -r "${DATA_DIR}/ports.conf" ]; then
     CONF_PORT="$(sed -n 's/^port=//p' "${DATA_DIR}/ports.conf" | head -1)"
-    CONF_API_PORT="$(sed -n 's/^api_port=//p' "${DATA_DIR}/ports.conf" | head -1)"
+    CONF_PANEL_PORT="$(sed -n 's/^panel_port=//p' "${DATA_DIR}/ports.conf" | head -1)"
 fi
 PORT="${port:-${CONF_PORT:-3065}}"
-API_PORT="${api_port:-${CONF_API_PORT:-3065}}"
+PANEL_PORT="${panel_port:-${CONF_PANEL_PORT:-3066}}"
 
 export HOME="${DATA_DIR}"
 export TZ="${TZ:-Asia/Shanghai}"
 
 export AGENT2API_HOST="0.0.0.0"
-export AGENT2API_PROXY_PORT="${API_PORT}"
-if [ "${API_PORT}" != "${PORT}" ]; then
-    export AGENT2API_PANEL_PORT="${PORT}"
+export AGENT2API_PROXY_PORT="${PORT}"
+if [ "${PANEL_PORT}" != "${PORT}" ]; then
+    export AGENT2API_PANEL_PORT="${PANEL_PORT}"
 else
     unset AGENT2API_PANEL_PORT
 fi

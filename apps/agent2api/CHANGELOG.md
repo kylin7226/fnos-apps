@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.6.9-r2
+
+- **管理面板与 Web/API 端口均可配置**：保留原 `port`（标签「端口」，默认 3065）作为 Web/API 共用网关；新增 `panel_port`（标签「管理面板端口」，默认 3066）对应上游 `AGENT2API_PANEL_PORT`
+- 默认拆分为 API 3065 + 面板 3066；两者改成相同值时自动共用，保持 buildbot/上游单端口行为
+- 桌面图标跟随 `panel_port`；`.sc` 默认放行 3065/3066
+- 两个端口写入 `ports.conf`，设置保存后立即重启，启动时读取并导出 `AGENT2API_PROXY_PORT` / `AGENT2API_PANEL_PORT`
+
 ## 3.6.9
 
 - **按最新原始需求重置**：打包方案直接基于 `shuangji66/buildbot` 的 `fnpack/Agent2API`

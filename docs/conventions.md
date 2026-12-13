@@ -56,17 +56,17 @@ scripts/apps/<slug>/
 | 端口 | 应用 | 端口 | 应用 |
 |------|------|------|------|
 | 8384 | syncthing | 8880 | vaultwarden |
-| 57701 | certimate | 3065 | agent2api（原端口与新增 API 端口默认均为 3065，界面可配） |
+| 57701 | certimate | 3065 + 3066 | agent2api（Web/API 网关 3065，管理面板 3066，界面可配） |
 
 规则：
 
 - 优先用上游默认端口；与已有应用冲突时，在 10000–10999 区间取一个空闲端口
-- `agent2api` 直接采用 buildbot 方案：原 `port` 配置不变，新增 `api_port`，两者默认均为 3065
+- `agent2api` 直接采用 buildbot 方案：原 `port` 配置不变（3065），新增上游已有的面板端口 `panel_port`（3066）
 - **一个应用可以有多个端口**：`manifest.service_port` 只放**主端口**（桌面入口与启动前端口占用检查用它），
   额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`
 - **端口一律写固定数字，不要用 `${wizard_xxx}`**。`manifest.service_port` 只认纯数字（带变量会让
   端口检查解析失败、服务起不来）。`ui/config` 的 `port` 写变量在部分设备上也不被替换（桌面图标
-  直接不生成）；`agent2api` 按 buildbot 使用 `${port}`，需在目标设备验证。细节见 `AGENTS.md` 3.8
+  直接不生成）；`agent2api` 按 buildbot 使用 `${panel_port}` 作为桌面入口，需在目标设备验证。细节见 `AGENTS.md` 3.8
 - 容器内部端口写在 compose 里，宿主机端口一律用 `${TRIM_SERVICE_PORT}`
 - `checkport: false` 可用于端口由向导决定的 native 应用（如 `agent2api`）
 

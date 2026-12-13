@@ -62,7 +62,7 @@ ICON_256.PNG       256×256 应用图标
 
 公开应用里有反例：`langbot-app/LangBot` 的 `packaging/fnos/app/ui/config` 就写了 `${wizard_port}`，且向导字段是 `text`。所以这个能力**可能随系统版本而异**。本仓库的结论是：端口写固定数字，需要可配端口时先在真机上验证再上。
 
-`shuangji66/buildbot`（Fndepot 应用市场的构建机器人）的 `fnpack/Agent2API` 模板是另一套可用组合：manifest **不写** `service_port`（配 `checkport=false`），`wizard/install` 与 `wizard/config` 各放一份「端口」输入框（字段 `port`，`initValue: "3065"`），`cmd/main` 直接 `export AGENT2API_PROXY_PORT="$port"` 读向导变量，`app/ui/config` 的 `port` 写 `${port}`。`wizard/config` 的作用是让应用中心的「设置」按钮弹出配置界面。`agent2api` r9 按最新需求采用这套：保留原 `port` 配置不变，新增 `api_port`（默认也为 3065）；两个值写入 `ports.conf` 持久化，设置保存后立即重启，启动时再导出给二进制。
+`shuangji66/buildbot`（Fndepot 应用市场的构建机器人）的 `fnpack/Agent2API` 模板是另一套可用组合：manifest **不写** `service_port`（配 `checkport=false`），`wizard/install` 与 `wizard/config` 各放一份「端口」输入框（字段 `port`，`initValue: "3065"`），`cmd/main` 直接 `export AGENT2API_PROXY_PORT="$port"` 读向导变量，`app/ui/config` 的 `port` 写 `${port}`。`wizard/config` 的作用是让应用中心的「设置」按钮弹出配置界面。`agent2api` 3.6.9-r2 保留原 `port`（Web/API 网关，3065），新增 `panel_port`（管理面板，3066，对应上游 `AGENT2API_PANEL_PORT`）；两个值写入 `ports.conf` 持久化，设置保存后立即重启，桌面入口跟随 `panel_port`。
 
 多端口就写进 `.sc`：`service_port` 放主端口，额外监听的端口写进 `.sc` 的 `src.ports`/`dst.ports`。`agent2api` 默认两个端口相同，共用 3065；改成不同端口时需按实际端口补充防火墙规则。
 
