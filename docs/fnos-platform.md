@@ -254,6 +254,7 @@ export PATH="/opt/myapp/bin:${PATH}"
 - `icon` 里的 `{0}` 由系统按尺寸替换，`images/64.png` 与 `images/256.png` 都要有
 - `type` 取 `iframe`（在 fnOS 桌面窗口内打开）或 `url`（在浏览器标签页打开）
 - `port` 与 `url` 官方文档说支持 `${wizard_xxx}` 向导变量，`langbot-app/LangBot` 也确实这么写，但本仓库实测在部分设备上不被替换（`port` 非法 → 桌面入口不生成）。**`port` 一律填固定数字**；`protocol` 可留空由系统自适应
+- **例外：buildbot 的裸字段名 `${port}` 可用**。`shuangji66/buildbot` 的 `fnpack/Agent2API` 模板：wizard 字段名就叫 `port`，`ui/config` 写 `"port": "${port}"`，桌面入口跟随该字段。规律是 **`ui/config` 的 port 只认 wizard 里名为 `port` 的字段**（裸字段名，不带 `wizard_` 前缀）。所以若应用有多个端口、想让桌面入口跟随其中某一个，必须把那个端口放在名为 `port` 的 wizard 字段里。参考 `apps/agent2api-docker/`：`port`=管理面板端口（桌面入口跟随），`api_port`=网关端口。注意 compose 里是另一套通道——docker-project 用带前缀的 `${wizard_port}`，两者不冲突
 - `allUsers: true` 允许非管理员访问；仅管理员入口用 `allUsers: false` + `control.accessPerm: readonly`
 - 其它可选字段：`fileTypes` + `noDisplay`（注册文件打开方式）、`control.accessPerm`（`editable`/`readonly`/`hidden`）
 - `feature.app`：飞牛 App ≥ 1.36.0 的 WebUI 容器样式（`navigationStyle`/`navigationBarTextStyle`/`backgroundColor`/`pageOrientation` 等），桌面端忽略。颜色值不带 `#`
