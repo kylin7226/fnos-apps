@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-13T07:29:39Z"
+    "updated_at": "2026-12-13T07:30:21Z"
   },
   "apps": {
     "agent2api-docker": {
@@ -28,27 +28,26 @@
       "install_type": "package",
       "releases": {
         "3.6.9": {
-          "updated_at": "2026-12-13T06:49:28Z",
-          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- **打包修订**: r5\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **面板端口跟随修复**：真机验证 fnOS 对 compose 的变量替换带 `wizard_` 前缀（`${wizard_panel_port}` 生效、`${panel_port}` 回落默认）。容器侧端口恢复用 `${wizard_panel_port:-3066}`，设置页改管理面板端口后，容器内监听与宿主机绑定同步变化\n- 保持 2 条映射：`${TRIM_SERVICE_PORT}:${wizard_panel_port:-3066}`（桌面入口 3066 → 面板）与 `${wizard_port:-3065}:${wizard_port:-3065}`（API 网关）\n\n**下载**:\n- [agent2api-docker_3.6.9-r5_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9-r5_x86.fpk)\n- [agent2api-docker_3.6.9-r5_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9-r5_arm.fpk)",
+          "updated_at": "2026-12-13T07:30:10Z",
+          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- **打包修订**: r6\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **修复桌面入口端口不跟随配置**：根因是 fnOS 桌面入口的 `ui/config` port 只认 wizard 里名为 `port` 的字段（buildbot 官方模板机制），此前 `port` 被用作网关端口、面板另起 `panel_port`，导致桌面入口无法跟随面板端口\n- 字段调整：`port`（label「管理面板端口」，默认 3066）= 桌面入口端口 = `AGENT2API_PANEL_PORT`；新增 `api_port`（label「Web/API 网关端口」，默认 3065）= `AGENT2API_PROXY_PORT`\n- `ui/config` 的 `port` 改为 `${port}`（裸字段名，buildbot 机制）；compose 用 `${wizard_port}` / `${wizard_api_port}`（docker-project 机制，真机验证带前缀）——两个替换通道不同\n- 设置页改管理面板端口后，桌面「常规 → 访问端口」同步变化\n\n**下载**:\n- [agent2api-docker_3.6.9-r6_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r6/agent2api-docker_3.6.9-r6_x86.fpk)\n- [agent2api-docker_3.6.9-r6_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r6/agent2api-docker_3.6.9-r6_arm.fpk)",
           "packages": {
             "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9_arm.fpk",
-              "size": 36138,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r6/agent2api-docker_3.6.9_arm.fpk",
+              "size": 36157,
               "size_mb": 0.03,
-              "sha256": "84ef999aceecd4f4cc5f8a0e2773974e0688f9e70246f5f00406e9792124429e"
+              "sha256": "ea0e1e4e227b5ff77883d43507eb4bd77d928b0bb09316cce79c0cbe1b370b95"
             },
             "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r5/agent2api-docker_3.6.9_x86.fpk",
-              "size": 36140,
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r6/agent2api-docker_3.6.9_x86.fpk",
+              "size": 36158,
               "size_mb": 0.03,
-              "sha256": "381a29299e447ab02c8c65d1e6096b4ee93b15c026d1efc2f26f0628ffa17ee2"
+              "sha256": "73ccb1e4984aae85b61d5f4ef26d2f53c0b354e2e9f50165f6d040d41bc7fbab"
             }
           }
         }
       },
-      "updated_at": "2026-12-13T06:49:28Z",
-      "first_release_at": "2026-12-13T06:49:28Z",
-      "download_count": 4
+      "updated_at": "2026-12-13T07:30:10Z",
+      "first_release_at": "2026-12-13T07:30:10Z"
     },
     "certimate": {
       "display_name": "Certimate",
