@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-16T04:29:45Z"
+    "updated_at": "2026-12-16T18:43:06Z"
   },
   "apps": {
     "agent2api-docker": {
@@ -27,6 +27,24 @@
       ],
       "install_type": "package",
       "releases": {
+        "3.7.1": {
+          "updated_at": "2026-12-16T18:42:51Z",
+          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.7.1](https://github.com/aimod-cc/Agent2API/releases/tag/v3.7.1)\n- 默认端口: 3065\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **修复容器内端口不生效**：根因是 r5 起 compose 里写了 `${wizard_port}` / `${wizard_api_port}`，但 wizard 的 field 名是 `port` / `api_port`（无前缀），fnOS 不会自动加 `wizard_` 前缀，变量取不到值回落默认 3065/3066\n- 规律（真机验证）：**compose 里的引用名必须 == wizard 的 field 名**——buildbot 模板 field=`port` 写 `${port}`、vaultwarden field=`wizard_signups` 写 `${wizard_signups}`，都是引用名=字段名。r3 截图也证明裸字段名能正确替换\n- compose 改用裸 `${port}` / `${api_port}`（面板端口因 r6 已占用 `port` 字段），两端口内外一致；ui/config 的 `${port}` 保持（界面已正常）\n- static-check.sh 放宽 compose 端口校验：接受任意变量形式（TRIM_SERVICE_PORT 或裸向导字段），不再强制 TRIM_SERVICE_PORT；lifecycle 12 项全通过\n\n**下载**:\n- [agent2api-docker_3.7.1_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.7.1/agent2api-docker_3.7.1_x86.fpk)\n- [agent2api-docker_3.7.1_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.7.1/agent2api-docker_3.7.1_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.7.1/agent2api-docker_3.7.1_arm.fpk",
+              "size": 36201,
+              "size_mb": 0.03,
+              "sha256": "5832e2c26cb2ec0d8ebc79ad060180a57d9466ef73238c8f7929a3427a00b304"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.7.1/agent2api-docker_3.7.1_x86.fpk",
+              "size": 36207,
+              "size_mb": 0.03,
+              "sha256": "6ce677d7be22e1cf37ae3622afb906e4dc7d7299a281d61bc420a9b9e47ed771"
+            }
+          }
+        },
         "3.6.11": {
           "updated_at": "2026-12-16T03:31:33Z",
           "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.11](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.11)\n- 默认端口: 3065\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **修复容器内端口不生效**：根因是 r5 起 compose 里写了 `${wizard_port}` / `${wizard_api_port}`，但 wizard 的 field 名是 `port` / `api_port`（无前缀），fnOS 不会自动加 `wizard_` 前缀，变量取不到值回落默认 3065/3066\n- 规律（真机验证）：**compose 里的引用名必须 == wizard 的 field 名**——buildbot 模板 field=`port` 写 `${port}`、vaultwarden field=`wizard_signups` 写 `${wizard_signups}`，都是引用名=字段名。r3 截图也证明裸字段名能正确替换\n- compose 改用裸 `${port}` / `${api_port}`（面板端口因 r6 已占用 `port` 字段），两端口内外一致；ui/config 的 `${port}` 保持（界面已正常）\n- static-check.sh 放宽 compose 端口校验：接受任意变量形式（TRIM_SERVICE_PORT 或裸向导字段），不再强制 TRIM_SERVICE_PORT；lifecycle 12 项全通过\n\n**下载**:\n- [agent2api-docker_3.6.11_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.11/agent2api-docker_3.6.11_x86.fpk)\n- [agent2api-docker_3.6.11_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.11/agent2api-docker_3.6.11_arm.fpk)",
@@ -62,29 +80,11 @@
               "sha256": "16f3f050f6dc8457f359739b14ac604bf46454c11bc8013dc390313ab86a07cc"
             }
           }
-        },
-        "3.6.9": {
-          "updated_at": "2026-12-13T07:39:47Z",
-          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/aimodcc/agent2api)）\n\n- 基于 [Agent2API 3.6.9](https://github.com/aimod-cc/Agent2API/releases/tag/v3.6.9)\n- 默认端口: 3065\n- **打包修订**: r7\n- 若当前版本使用正常，无需更新此修订版；安装前需先卸载旧版。\n- 安装引导与应用中心「设置」可配置两个端口：Web/API 共用网关端口（默认 3065）与管理面板端口（默认 3066）\n- 上游为 **AGPL-3.0**，源码见[上游仓库](https://github.com/aimod-cc/Agent2API)\n\n- **修复容器内端口不生效**：根因是 r5 起 compose 里写了 `${wizard_port}` / `${wizard_api_port}`，但 wizard 的 field 名是 `port` / `api_port`（无前缀），fnOS 不会自动加 `wizard_` 前缀，变量取不到值回落默认 3065/3066\n- 规律（真机验证）：**compose 里的引用名必须 == wizard 的 field 名**——buildbot 模板 field=`port` 写 `${port}`、vaultwarden field=`wizard_signups` 写 `${wizard_signups}`，都是引用名=字段名。r3 截图也证明裸字段名能正确替换\n- compose 改用裸 `${port}` / `${api_port}`（面板端口因 r6 已占用 `port` 字段），两端口内外一致；ui/config 的 `${port}` 保持（界面已正常）\n- static-check.sh 放宽 compose 端口校验：接受任意变量形式（TRIM_SERVICE_PORT 或裸向导字段），不再强制 TRIM_SERVICE_PORT；lifecycle 12 项全通过\n\n**下载**:\n- [agent2api-docker_3.6.9-r7_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r7/agent2api-docker_3.6.9-r7_x86.fpk)\n- [agent2api-docker_3.6.9-r7_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r7/agent2api-docker_3.6.9-r7_arm.fpk)",
-          "packages": {
-            "arm": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r7/agent2api-docker_3.6.9_arm.fpk",
-              "size": 36208,
-              "size_mb": 0.03,
-              "sha256": "418369991780b42ca342c3e5993f353a113c5d6f099e2e771f6a787069e69df4"
-            },
-            "x86": {
-              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/agent2api-docker/v3.6.9-r7/agent2api-docker_3.6.9_x86.fpk",
-              "size": 36209,
-              "size_mb": 0.03,
-              "sha256": "d3668fc1f761c819911ec06e36f9ae8c58df443e8206ac0e40b08db62e8df1a0"
-            }
-          }
         }
       },
-      "updated_at": "2026-12-16T03:31:33Z",
-      "first_release_at": "2026-12-13T07:39:47Z",
-      "download_count": 9
+      "updated_at": "2026-12-16T18:42:51Z",
+      "first_release_at": "2026-12-15T04:38:39Z",
+      "download_count": 6
     },
     "certimate": {
       "display_name": "Certimate",
@@ -518,6 +518,24 @@
       "install_type": "package",
       "service_port": 18561,
       "releases": {
+        "1.25.0": {
+          "updated_at": "2026-12-16T17:19:13Z",
+          "changelog": "<p align=\"center\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://raw.githubusercontent.com/madrays/trackferry/v1.25.0/docs/images/logo-dark.png\">\n    <img src=\"https://raw.githubusercontent.com/madrays/trackferry/v1.25.0/docs/images/logo.png\" width=\"280\" alt=\"TrackFerry\">\n  </picture>\n</p>\n<p align=\"center\">小爱点歌，飞牛曲库优先。选你的设备，点一下就下载。</p>\n\n> [!WARNING]\n> **这一版是 Beta。** 安卓和 Windows 原生端、家庭多用户都是第一次和大家见面，还需要多轮验证和迭代，**不保证稳定使用**。图稳的朋友可以先等等下一版；愿意尝鲜的，碰到问题欢迎提 Issue 或在群里说，越详细修得越快。升级前建议先备份数据目录。\n\n<table>\n<tr>\n<th width=\"22%\">设备</th><th>下载</th><th width=\"34%\">怎么选</th>\n</tr>\n<tr>\n<td>🐳 <b>Docker</b><br><sub>推荐，绝大多数 NAS</sub></td>\n<td><a href=\"https://hub.docker.com/r/madrays/trackferry\"><img alt=\"Docker 镜像\" src=\"https://img.shields.io/badge/Docker-madrays%2Ftrackferry%3A1.25.0-2496ED?style=for-the-badge&logo=docker&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/compose.yaml\"><img alt=\"compose.yaml\" src=\"https://img.shields.io/badge/compose.yaml-%E4%B8%8B%E8%BD%BD-384D54?style=for-the-badge&logo=docker&logoColor=white&labelColor=142c38\"></a></td>\n<td>下载 compose.yaml 放进一个文件夹，执行 <code>docker compose up -d</code>。x86 和 ARM 都是这一个镜像。</td>\n</tr>\n<tr>\n<td>🟦 <b>飞牛 fnOS</b><br><sub>应用中心手动安装</sub></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-fnos-x86.fpk\"><img alt=\"飞牛 x86 下载\" src=\"https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20x86-%E4%B8%8B%E8%BD%BD%20%C2%B7%2017%20MB-1F6FEB?style=for-the-badge&logo=linux&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-fnos-arm.fpk\"><img alt=\"飞牛 ARM 下载\" src=\"https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20ARM-%E4%B8%8B%E8%BD%BD%20%C2%B7%2016%20MB-1F6FEB?style=for-the-badge&logo=linux&logoColor=white&labelColor=142c38\"></a></td>\n<td>Intel、AMD 的机器选 <b>x86</b>；瑞芯微、晶晨等 ARM 机器选 <b>ARM</b>。装错了安装时会提示该下哪个。</td>\n</tr>\n<tr>\n<td>📱 <b>安卓手机</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-android-1.25.0.apk\"><img alt=\"安卓原生版 下载 APK\" src=\"https://img.shields.io/badge/%E5%AE%89%E5%8D%93%E5%8E%9F%E7%94%9F%E7%89%88-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2010%20MB-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a></td>\n<td>Android 8.0 及以上，支持覆盖安装旧版并保留服务端地址。iPhone 可在 Safari 中添加网页到主屏幕。</td>\n</tr>\n<tr>\n<td>🖥️ <b>Windows</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-windows-1.25.0-x64-setup.exe\"><img alt=\"Windows x64 下载安装包\" src=\"https://img.shields.io/badge/Windows%20x64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85%20%C2%B7%2054%20MB-2678C9?style=for-the-badge&logo=windows&logoColor=white&labelColor=142c38\"></a></td>\n<td>按当前用户安装。首次安装若出现「已保护你的电脑」，核对来源后点「更多信息」→「仍要运行」。</td>\n</tr>\n<tr>\n<td>📺 <b>电视 / 盒子</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-tv-1.25.0-android-arm64-v8a.apk\"><img alt=\"电视 64 位 下载 APK\" src=\"https://img.shields.io/badge/%E7%94%B5%E8%A7%86%2064%20%E4%BD%8D-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2011%20MB-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-tv-1.25.0-android-armeabi-v7a.apk\"><img alt=\"电视 32 位 下载 APK\" src=\"https://img.shields.io/badge/%E7%94%B5%E8%A7%86%2032%20%E4%BD%8D-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2011%20MB-6E7681?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a></td>\n<td>先装 <b>64 位</b>；提示“无法安装”或“解析错误”再换 32 位（老盒子多是 32 位）。之后的新版由服务器推给电视。</td>\n</tr>\n<tr>\n<td>🏠 <b>Home Assistant</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-homeassistant.zip\"><img alt=\"Home Assistant 集成\" src=\"https://img.shields.io/badge/Home%20Assistant-%E9%9B%86%E6%88%90%20%C2%B7%20306%20KB-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white&labelColor=142c38\"></a></td>\n<td>解压到 HA 配置目录，重启后在“集成”里添加 TrackFerry。</td>\n</tr>\n</table>\n\n<details>\n<summary>直接运行程序（不用 Docker）、校验签名</summary>\n\n| 系统 | 下载 |\n| --- | --- |\n| Linux x86_64 | [trackferry-1.25.0-linux-amd64](https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-linux-amd64) |\n| Linux ARM64 | [trackferry-1.25.0-linux-arm64](https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-linux-arm64) |\n| Linux ARMv7 | [trackferry-1.25.0-linux-armv7](https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-linux-armv7) |\n\n每个安装包旁边的 `.sig` 是发布签名。服务端和原生客户端在线更新时会核对签名。\n\n</details>\n\n---\n\n## 这一版改了什么\n\n### 新增\n\n- 「设置 → 连接」可同时设置在家和在外两个地址：安卓、Windows 与电视按所在网络自动切换，不用重新登录；网页按当前打开的地址独立保存音质偏好。从家里连不上在外网址时，可用手机流量打开一次来验证。\n- 音箱「立体声组合（实验性）」与专项测试：支持为已在米家 / 小爱音箱 App 组成原生立体声的两台音箱逐条试听 `player_play_url`、`player_play_music (MUSIC)`、`player_play_music` 路线与左右声道测试音，亲耳确认满意后启用并归并副箱语音（具体效果因型号固件而异，需真机实听确认）。\n- 在家和在外可分别选择音质，默认在家放原文件、在外 320k。\n- 音箱自动选用取得到歌的地址，接着放和换歌时沿用；也可在音箱设置里指定。\n- 「点歌格式」：同一首歌有多种格式时，可自定义优先播放的顺序。\n- 音箱播放没有出声时，自动换另一种播放方式并记住有效的那种；诊断信息增加最近的播放失败记录。\n- 小爱音箱 HD（M01）可读取点歌记录，观察与接管均可使用；单台音箱离线不再影响同账号下其他音箱监听。\n\n### 优化\n\n- 语音点歌支持「某某演唱的某首歌」「某某的版本的某首歌」等说法；同一录音的某个格式已收藏时优先播放。\n- 会转 MP3 的音箱优先播放曲库里同一录音的现成 MP3，减少转码。\n- 安卓播放中断线后自动换线路，从原位置接着放；在外连上 Wi-Fi 后，换歌时会试着切回在家地址。\n\n### 修复\n\n- 喊小爱暂停歌曲后，再下达「关灯」等普通语音指令不再误触发自动续播。\n- 安卓端进入设置页偶发上页残影与音乐文件夹闪烁，以及转存队列弹窗与底部播放条冲突、无法管理的问题。",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-fnos-x86.fpk",
+              "size": 17516471,
+              "size_mb": 16.71,
+              "sha256": "fe9f18f8cbb031cba9af6200ceac3d63103f65f88217f2f84b7910fa2be577a8"
+            },
+            "arm": {
+              "download_url": "https://github.com/madrays/trackferry/releases/download/v1.25.0/trackferry-1.25.0-fnos-arm.fpk",
+              "size": 16810681,
+              "size_mb": 16.03,
+              "sha256": "18a10b1e96c7b33d71d86b43d585691eb6233b1875030ebe1d4fc819694190d7"
+            }
+          }
+        },
         "1.24.0": {
           "updated_at": "2026-12-15T13:35:43Z",
           "changelog": "<p align=\"center\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://raw.githubusercontent.com/madrays/trackferry/v1.24.0/docs/images/logo-dark.png\">\n    <img src=\"https://raw.githubusercontent.com/madrays/trackferry/v1.24.0/docs/images/logo.png\" width=\"280\" alt=\"TrackFerry\">\n  </picture>\n</p>\n<p align=\"center\">小爱点歌，飞牛曲库优先。选你的设备，点一下就下载。</p>\n\n> [!WARNING]\n> **这一版是 Beta。** 安卓和 Windows 原生端、家庭多用户都是第一次和大家见面，还需要多轮验证和迭代，**不保证稳定使用**。图稳的朋友可以先等等下一版；愿意尝鲜的，碰到问题欢迎提 Issue 或在群里说，越详细修得越快。升级前建议先备份数据目录。\n\n<table>\n<tr>\n<th width=\"22%\">设备</th><th>下载</th><th width=\"34%\">怎么选</th>\n</tr>\n<tr>\n<td>🐳 <b>Docker</b><br><sub>推荐，绝大多数 NAS</sub></td>\n<td><a href=\"https://hub.docker.com/r/madrays/trackferry\"><img alt=\"Docker 镜像\" src=\"https://img.shields.io/badge/Docker-madrays%2Ftrackferry%3A1.24.0-2496ED?style=for-the-badge&logo=docker&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/compose.yaml\"><img alt=\"compose.yaml\" src=\"https://img.shields.io/badge/compose.yaml-%E4%B8%8B%E8%BD%BD-384D54?style=for-the-badge&logo=docker&logoColor=white&labelColor=142c38\"></a></td>\n<td>下载 compose.yaml 放进一个文件夹，执行 <code>docker compose up -d</code>。x86 和 ARM 都是这一个镜像。</td>\n</tr>\n<tr>\n<td>🟦 <b>飞牛 fnOS</b><br><sub>应用中心手动安装</sub></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-1.24.0-fnos-x86.fpk\"><img alt=\"飞牛 x86 下载\" src=\"https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20x86-%E4%B8%8B%E8%BD%BD%20%C2%B7%2017%20MB-1F6FEB?style=for-the-badge&logo=linux&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-1.24.0-fnos-arm.fpk\"><img alt=\"飞牛 ARM 下载\" src=\"https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20ARM-%E4%B8%8B%E8%BD%BD%20%C2%B7%2016%20MB-1F6FEB?style=for-the-badge&logo=linux&logoColor=white&labelColor=142c38\"></a></td>\n<td>Intel、AMD 的机器选 <b>x86</b>；瑞芯微、晶晨等 ARM 机器选 <b>ARM</b>。装错了安装时会提示该下哪个。</td>\n</tr>\n<tr>\n<td>📱 <b>安卓手机</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-android-1.24.0.apk\"><img alt=\"安卓原生版 下载 APK\" src=\"https://img.shields.io/badge/%E5%AE%89%E5%8D%93%E5%8E%9F%E7%94%9F%E7%89%88-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2010%20MB-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a></td>\n<td>Android 8.0 及以上，支持覆盖安装旧版并保留服务端地址。iPhone 可在 Safari 中添加网页到主屏幕。</td>\n</tr>\n<tr>\n<td>🖥️ <b>Windows</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-windows-1.24.0-x64-setup.exe\"><img alt=\"Windows x64 下载安装包\" src=\"https://img.shields.io/badge/Windows%20x64-%E4%B8%8B%E8%BD%BD%E5%AE%89%E8%A3%85%E5%8C%85%20%C2%B7%2054%20MB-2678C9?style=for-the-badge&logo=windows&logoColor=white&labelColor=142c38\"></a></td>\n<td>按当前用户安装。首次安装若出现「已保护你的电脑」，核对来源后点「更多信息」→「仍要运行」。</td>\n</tr>\n<tr>\n<td>📺 <b>电视 / 盒子</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-tv-1.24.0-android-arm64-v8a.apk\"><img alt=\"电视 64 位 下载 APK\" src=\"https://img.shields.io/badge/%E7%94%B5%E8%A7%86%2064%20%E4%BD%8D-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2011%20MB-3DDC84?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a><br>\n<a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-tv-1.24.0-android-armeabi-v7a.apk\"><img alt=\"电视 32 位 下载 APK\" src=\"https://img.shields.io/badge/%E7%94%B5%E8%A7%86%2032%20%E4%BD%8D-%E4%B8%8B%E8%BD%BD%20APK%20%C2%B7%2011%20MB-6E7681?style=for-the-badge&logo=android&logoColor=white&labelColor=142c38\"></a></td>\n<td>先装 <b>64 位</b>；提示“无法安装”或“解析错误”再换 32 位（老盒子多是 32 位）。之后的新版由服务器推给电视。</td>\n</tr>\n<tr>\n<td>🏠 <b>Home Assistant</b></td>\n<td><a href=\"https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-homeassistant.zip\"><img alt=\"Home Assistant 集成\" src=\"https://img.shields.io/badge/Home%20Assistant-%E9%9B%86%E6%88%90%20%C2%B7%20306%20KB-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white&labelColor=142c38\"></a></td>\n<td>解压到 HA 配置目录，重启后在“集成”里添加 TrackFerry。</td>\n</tr>\n</table>\n\n<details>\n<summary>直接运行程序（不用 Docker）、校验签名</summary>\n\n| 系统 | 下载 |\n| --- | --- |\n| Linux x86_64 | [trackferry-1.24.0-linux-amd64](https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-1.24.0-linux-amd64) |\n| Linux ARM64 | [trackferry-1.24.0-linux-arm64](https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-1.24.0-linux-arm64) |\n| Linux ARMv7 | [trackferry-1.24.0-linux-armv7](https://github.com/madrays/trackferry/releases/download/v1.24.0/trackferry-1.24.0-linux-armv7) |\n\n每个安装包旁边的 `.sig` 是发布签名。服务端和原生客户端在线更新时会核对签名。\n\n</details>\n\n---\n\n## 这一版改了什么\n\n### 新增\n\n- 各端播放专辑可从上次的位置继续；在音箱和电视上播放歌单或专辑时同样接着上次听。\n- 歌手名中英混排或带连字符时（如「G.E.M.邓紫棋」「小鬼-王琳凯」），只说中文名也能点歌，同一位歌手的不同写法会合在一起。\n- 安卓适配平板宽屏：「此刻」双栏显示，专辑、歌手和歌单按宽度增加列数。\n- Windows、电视与安卓显示歌曲的真实来源。\n\n### 优化\n\n- Windows 底栏进度条支持方向键、翻页键和 Home/End 调整，读屏软件可读出；重做「流光」音波。\n- Windows 专辑和歌单有进度时，主按钮改为「继续播放」，并提供「从头播放」。\n- Windows 播放页动画更省资源：高刷新率屏幕不再成倍重画，窗口最小化时不再绘制播放按钮。\n\n### 修复\n\n- 网页「全部歌曲」点播到音箱或电视时没有反应、提示「随手翻到的最多 12 首」；现在播放当前这一页。\n- 续播的歌暂时取不到时不会往下试；按顺序播放的列表播完后又绕回第一首。\n- 设为按顺序播放的列表，在安卓和 Windows 上仍按单曲循环或随机播放。\n- 安卓按标题排序时「第10集」排在「第2集」前面，续播可能指错歌。\n- 安卓「设置 → 音乐文件夹」最多只显示 60 首歌、24 位歌手。\n- 手机横屏和较矮窗口下，首页歌词消失、输出切换按钮被挤出屏幕。\n- Windows 歌单里有重复歌曲时续播位置错误，推送歌单可能从第一首中间开始。\n- Windows 拖动进度时若自动切歌，松手后新歌会跳到旧位置；鼠标右键会误改进度。\n- Windows 上普通家庭成员看不到音乐服务器的名称。",
@@ -789,7 +807,7 @@
           }
         }
       },
-      "updated_at": "2026-12-15T13:35:43Z"
+      "updated_at": "2026-12-16T17:19:13Z"
     }
   }
 }
