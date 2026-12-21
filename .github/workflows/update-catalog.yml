@@ -6,9 +6,12 @@ name: Update Catalog
 
 on:
   workflow_dispatch:
-  # 外部应用的包在上游发布，push 不会触发本仓库。每天定时刷新一次，
+  # 外部应用的包在上游发布，push 不会触发本仓库。每天定时刷新两次，
   # 让 moo.json 跟进上游新版本；无变化时提交步骤会跳过。
+  # 与 build-apps 的两次探测错开半小时（构建完成后再刷目录）。
+  # 00:30 UTC（北京时间 08:30）与 09:30 UTC（北京时间 17:30）
   schedule:
+    - cron: '30 0 * * *'
     - cron: '30 9 * * *'
   push:
     branches: [main]

@@ -20,7 +20,9 @@ on:
       - '!scripts/test-moo-versions.py'
       - '!**/*.md'
   schedule:
-    # 每天 08:00 UTC（北京时间 16:00）检查所有应用的上游版本
+    # 每天两次检查所有应用的上游版本：
+    # 00:00 UTC（北京时间 08:00）与 08:00 UTC（北京时间 16:00）
+    - cron: '0 0 * * *'
     - cron: '0 8 * * *'
   workflow_dispatch:
     inputs:
