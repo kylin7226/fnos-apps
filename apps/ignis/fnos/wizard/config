@@ -1,0 +1,16 @@
+[
+  {
+    "stepTitle": "配置",
+    "items": [
+      {
+        "type": "text",
+        "field": "port",
+        "label": "访问端口",
+        "helpText": "Ignis 的访问端口，默认 59181。修改后容器内外端口与桌面入口同步生效。安全提示：请使用反向代理 HTTPS + 认证访问，勿直接暴露本端口。",
+        "rules": [{"required": true, "message": "请输入内容"}],
+        "options": [],
+        "initValue": "59181"
+      }
+    ]
+  }
+]

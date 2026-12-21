@@ -1,0 +1,14 @@
+{
+    ".url": {
+        "ignis.Application": {
+            "title": "Ignis",
+            "desc": "浏览器版 Obsidian",
+            "icon": "images/{0}.png",
+            "type": "url",
+            "port": "${port}",
+            "protocol": "http",
+            "url": "/",
+            "allUsers": true
+        }
+    }
+}

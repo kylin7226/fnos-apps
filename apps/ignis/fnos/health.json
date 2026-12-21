@@ -1,0 +1,8 @@
+{
+    "type": "http",
+    "path": "/",
+    "expect_status": [200, 302],
+    "startup_timeout_seconds": 180,
+    "post_install_warmup_seconds": 15,
+    "note": "官方文档未定义专用 health 端点，用根路径探活；首次启动需从 Obsidian 官方源下载程序（约 1-2 分钟），故超时放宽到 180 秒。"
+}

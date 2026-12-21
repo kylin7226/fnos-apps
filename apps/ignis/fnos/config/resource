@@ -1,0 +1,20 @@
+{
+    "port-config": {
+        "protocol-file": "ignis.sc"
+    },
+    "data-share": {
+        "shares": [
+            {
+                "name": "ignis"
+            }
+        ]
+    },
+    "docker-project": {
+        "projects": [
+            {
+                "name": "ignis",
+                "path": "docker"
+            }
+        ]
+    }
+}

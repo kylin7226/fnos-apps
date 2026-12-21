@@ -1,0 +1,15 @@
+appname               = ignis
+version               = 0.0.0
+display_name          = Ignis
+platform              = x86
+maintainer            = Nystik-gh
+maintainer_url        = https://github.com/Nystik-gh/ignis
+distributor           = kylin7226
+distributor_url       = https://github.com/kylin7226/fnos-apps
+desktop_uidir         = ui
+desktop_applaunchname = ignis.Application
+service_port          = 59181
+checkport             = true
+desc                  = 在浏览器中运行 Obsidian（非远程桌面，真正的 Web App），笔记库保存在服务器上。<br>安装引导与应用中心「设置」可配置访问端口（默认 <b>59181</b>）。<br><b>重要：Ignis 无内置认证，且要求 HTTPS（secure context）才能完整使用。</b>局域网/公网访问务必经反向代理开启 HTTPS 并前置认证，详见应用内 README。
+source                = thirdparty
+checksum              =
