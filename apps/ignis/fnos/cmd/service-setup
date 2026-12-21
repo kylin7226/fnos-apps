@@ -1,0 +1,11 @@
+#!/bin/bash
+# Docker 模式：容器的创建与启停由 fnOS 平台接管（config/resource 的 docker-project），
+# 共享框架会自动识别并让 cmd/main 的 start/stop 成为空操作。
+# 访问端口由向导变量直接注入 compose，修改设置后 fnOS 重建容器即生效。
+
+service_postinst() {
+    # 预建三个数据目录，避免容器首次启动时因目录不存在导致挂载/写权限问题
+    mkdir -p "${TRIM_PKGVAR}/vaults" \
+             "${TRIM_PKGVAR}/data" \
+             "${TRIM_PKGVAR}/obsidian-app" 2>/dev/null || true
+}
