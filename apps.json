@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-20T15:23:31Z",
+  "generated_at": "2026-12-21T12:54:58Z",
   "source": {
     "name": "kylin7226/fnos-apps",
     "url": "https://github.com/kylin7226/fnos-apps"
@@ -47,6 +47,27 @@
       "download_count": 0,
       "app_type": "native",
       "category": "system"
+    },
+    {
+      "slug": "ignis",
+      "appname": "ignis",
+      "file_prefix": "ignis",
+      "display_name": "Ignis",
+      "description": "在浏览器中运行 Obsidian（非远程桌面，真正的 Web App），笔记库保存在服务器上。<br>安装引导与应用中心「设置」可配置访问端口（默认 <b>59181</b>）。<br><b>重要：Ignis 无内置认证，且要求 HTTPS（secure context）才能完整使用。</b>局域网/公网访问务必经反向代理开启 HTTPS 并前置认证，详见应用内 README。",
+      "version": "0.0.0",
+      "fpk_version": "0.0.0",
+      "release_tag": "ignis/v0.0.0",
+      "service_port": 59181,
+      "homepage_url": "https://github.com/Nystik-gh/ignis",
+      "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/ignis/fnos/ICON_256.PNG",
+      "platforms": [
+        "x86",
+        "arm"
+      ],
+      "updated_at": "",
+      "download_count": 0,
+      "app_type": "docker",
+      "category": "office"
     },
     {
       "slug": "syncthing",
