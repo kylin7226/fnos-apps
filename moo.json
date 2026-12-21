@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-21T12:55:00Z"
+    "updated_at": "2026-12-21T12:57:46Z"
   },
   "apps": {
     "agent2api-docker": {
@@ -161,7 +161,29 @@
       "icon_url": "https://raw.githubusercontent.com/kylin7226/fnos-apps/main/apps/ignis/fnos/ICON_256.PNG",
       "service_port": 59181,
       "categories": [],
-      "install_type": "package"
+      "install_type": "package",
+      "releases": {
+        "0.9.1": {
+          "updated_at": "2026-12-21T12:57:30Z",
+          "changelog": "自动构建的 fnOS 安装包（Docker 模式，镜像来自 [Docker Hub](https://hub.docker.com/r/nobbe/ignis)）\n\n- 基于 Ignis 0.9.1（[上游仓库](https://github.com/Nystik-gh/ignis) / [发布记录](https://github.com/Nystik-gh/ignis/releases)）\n- 默认端口: 59181\n- 安装引导与应用中心「设置」可配置访问端口（默认 59181）；PUID/PGID 固定 1000:1000\n- 首次启动会从 Obsidian 官方源下载程序，约 1-2 分钟\n- **安全**：Ignis 无内置认证且要求 HTTPS；请经反向代理开启 HTTPS 并前置认证后访问\n- 上游为 **AGPL-3.0**\n\n- 首发：Docker 模式打包，镜像 `nobbe/ignis`，x86 + arm 双架构\n- 访问端口 `port`（默认 59181），宿主机映射 / 容器监听 / 桌面入口三处同步\n- `PUID`/`PGID` 固定 1000:1000；三个数据目录（vaults / data / obsidian-app）放在 `TRIM_PKGVAR` 并暴露为共享文件夹\n- README 说明 Ignis 无内置认证且要求 HTTPS，附 Caddy / Nginx 反代 + 认证方案；`WS_ORIGINS` 保持 unset\n\n**下载**:\n- [ignis_0.9.1_x86.fpk](https://github.com/kylin7226/fnos-apps/releases/download/ignis/v0.9.1/ignis_0.9.1_x86.fpk)\n- [ignis_0.9.1_arm.fpk](https://github.com/kylin7226/fnos-apps/releases/download/ignis/v0.9.1/ignis_0.9.1_arm.fpk)",
+          "packages": {
+            "arm": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/ignis/v0.9.1/ignis_0.9.1_arm.fpk",
+              "size": 138437,
+              "size_mb": 0.13,
+              "sha256": "41d18033a58814877cb0f405073d4219e2b8e08481ac20fff61fc877477ce7b2"
+            },
+            "x86": {
+              "download_url": "https://github.com/kylin7226/fnos-apps/releases/download/ignis/v0.9.1/ignis_0.9.1_x86.fpk",
+              "size": 138306,
+              "size_mb": 0.13,
+              "sha256": "8dbbfe52bec14b255f1002ec06697437a2bd37fe888ad523f5f766a619913c4f"
+            }
+          }
+        }
+      },
+      "updated_at": "2026-12-21T12:57:30Z",
+      "first_release_at": "2026-12-21T12:57:30Z"
     },
     "syncthing": {
       "display_name": "Syncthing",
