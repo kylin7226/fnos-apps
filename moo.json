@@ -5,7 +5,7 @@
     "distributor": "kylin7226",
     "homepage": "https://github.com/kylin7226/fnos-apps",
     "description": "第三方 fnOS 应用打包仓库：只下载并重新组织上游官方产物，双架构 .fpk，不修改上游业务逻辑。",
-    "updated_at": "2026-12-23T15:36:08Z"
+    "updated_at": "2026-12-23T16:48:12Z"
   },
   "apps": {
     "agent2api-docker": {
@@ -84,7 +84,7 @@
       },
       "updated_at": "2026-12-23T15:35:51Z",
       "first_release_at": "2026-12-18T04:40:07Z",
-      "download_count": 7
+      "download_count": 9
     },
     "certimate": {
       "display_name": "Certimate",
