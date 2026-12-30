@@ -18,7 +18,7 @@ gh_latest_tag() {
             -H "Authorization: Bearer ${GH_API_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${repo}/releases/latest" 2>/dev/null \
-            | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+            | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed -n '1p')"
     fi
 
     if [ -z "${tag}" ] && command -v gh >/dev/null 2>&1; then
@@ -28,7 +28,7 @@ gh_latest_tag() {
     if [ -z "${tag}" ]; then
         tag="$(curl -fsSL --retry 3 --retry-all-errors \
             "https://api.github.com/repos/${repo}/releases/latest" 2>/dev/null \
-            | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)"
+            | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed -n '1p')"
     fi
 
     # 兜底：走 releases/latest 的 302 跳转拿 tag。
@@ -37,7 +37,7 @@ gh_latest_tag() {
     if [ -z "${tag}" ]; then
         local loc
         loc="$(curl -sI --max-time 20 "https://github.com/${repo}/releases/latest" 2>/dev/null \
-            | tr -d '\r' | sed -n 's/^[Ll]ocation:[[:space:]]*//p' | head -1)"
+            | tr -d '\r' | sed -n 's/^[Ll]ocation:[[:space:]]*//p' | sed -n '1p')"
         case "${loc}" in
             */releases/tag/*) tag="${loc##*/releases/tag/}" ;;
         esac
@@ -49,14 +49,22 @@ gh_latest_tag() {
 
 # 输出 Docker Hub 镜像的最新 tag（仅限 library 或指定仓库）
 # 用法: dockerhub_latest_tag <repo> [tag 过滤正则]
+# 注意：在 set -euo pipefail 下不能用 head -1 截断管道——
+# Docker Hub 的 tags JSON 很大（上百 KB），head 提前关闭读端会让 curl/tr 收到
+# SIGPIPE(141)，导致命令替换整体失败。用 sed -n '1p' 读完全部输入再取首行。
 dockerhub_latest_tag() {
-    local repo="$1" pattern="${2:-.}"
-    curl -fsSL --retry 3 --retry-all-errors \
-        "https://hub.docker.com/v2/repositories/${repo}/tags?page_size=100&ordering=last_updated" 2>/dev/null \
-        | tr ',' '\n' \
-        | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' \
-        | grep -E "${pattern}" \
-        | head -1
+    local repo="$1" pattern="${2:-.}" json
+    json="$(curl -fsSL --retry 3 --retry-all-errors \
+        "https://hub.docker.com/v2/repositories/${repo}/tags?page_size=100&ordering=last_updated" 2>/dev/null)" || return 1
+
+    if command -v jq >/dev/null 2>&1; then
+        printf '%s\n' "${json}" | jq -r '.results[].name' \
+            | grep -E "${pattern}" | sed -n '1p'
+    else
+        printf '%s\n' "${json}" | tr ',' '\n' \
+            | sed -n 's/.*"name":"\([^"]*\)".*/\1/p' \
+            | grep -E "${pattern}" | sed -n '1p'
+    fi
 }
 
 # 把版本写进 GITHUB_OUTPUT（本地运行时只打印）
